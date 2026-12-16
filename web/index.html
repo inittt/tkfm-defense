@@ -148,6 +148,8 @@ const TICKET_TABLE = [[2, 50], [3, 40], [4, 10]]; // 50~60라운드: 영웅 50 /
 /* ---------------- 레이아웃 ---------------- */
 const CELL = 104, GX = 100; let GY = 232;          // 5x5 그리드
 const FX = 28, FW = 664, TRACK = 72; let FY = 160;  // 필드 외곽
+const TOP_PAD = 36;          // 인게임 최상단 여백 (휴대폰 화면 위 카메라 구멍에 ROUND가 가려지지 않게)
+const TOPY = 162 + TOP_PAD;  // 몹 수 표시 줄 아래 (필드 배경이 시작되는 높이)
 const P0X = 64, P1X = 656; let P0Y = 196, P1Y = 788; // 이동 경로(트랙 중심)
 let SEG = [ // 12시 → 반시계 방향
   [360, P0Y, P0X, P0Y], [P0X, P0Y, P0X, P1Y], [P0X, P1Y, P1X, P1Y],
@@ -165,7 +167,7 @@ function posAt(d) {
 function cellCenter(i) { return [GX + (i % 5) * CELL + CELL / 2, GY + Math.floor(i / 5) * CELL + CELL / 2]; }
 
 const BTN = {
-  speed: [16, 28, 100, 72], coins: [244, 1007, 232, 48], settings: [600, 28, 100, 72],
+  speed: [16, 28 + TOP_PAD, 100, 72], coins: [244, 1007, 232, 48], settings: [600, 28 + TOP_PAD, 100, 72],
   upgrade: [24, 1068, 208, 112], summon: [256, 1068, 208, 112], ticket: [488, 1068, 208, 112],
 };
 
@@ -1050,7 +1052,7 @@ function drawDoor() {
   const [x, y, w, h] = doorRect(), cx = x + w / 2, now = performance.now() / 1000;
   const open = d.state === 'closed' ? 0 : d.state === 'opening' ? Math.min(1, d.t / 0.6) : 1;
   // 화면 살짝 어둡게 (일시정지 중)
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 162, W, H - 162); // 필드 배경과 같은 크기 (몹 수 표시 아래 전체)
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, TOPY, W, H - TOPY); // 필드 배경과 같은 크기 (몹 수 표시 아래 전체)
   // 문 안쪽: 검은 바탕 + 빛 (닫힘: 무지개, 누른 뒤: 등급 색)
   ctx.save(); archPath(x, y, w, h); ctx.clip();
   ctx.fillStyle = '#05050a'; ctx.fillRect(x, y, w, h);
@@ -1847,8 +1849,8 @@ function drawTopBar() {
   } else button(BTN.speed, `x${G.speed}`, { size: 30, c1: G.speed > 1 ? '#7c3aed' : '#3b3f6b', c2: G.speed > 1 ? '#4c1d95' : '#262945' });
   // 라운드 / 남은 시간 (상단 중앙)
   const bossR = G.round % 10 === 0, tt = Math.max(0, Math.ceil(G.roundT));
-  text(`ROUND ${G.round}`, 360, 52, 34, bossR ? '#fca5a5' : '#fff', 'center', 900, 5);
-  text(`${bossR ? 'BOSS ' : ''}${tt}s`, 360, 88, 22, bossR && tt <= 10 ? '#ef4444' : '#cbd5e1', 'center', 800, 4);
+  text(`ROUND ${G.round}`, 360, 52 + TOP_PAD, 34, bossR ? '#fca5a5' : '#fff', 'center', 900, 5);
+  text(`${bossR ? 'BOSS ' : ''}${tt}s`, 360, 88 + TOP_PAD, 22, bossR && tt <= 10 ? '#ef4444' : '#cbd5e1', 'center', 800, 4);
   // 설정
   button(BTN.settings, '', {});
   drawGear(BTN.settings[0] + 50, BTN.settings[1] + 36 + (pressed === BTN.settings ? 4 : 0));
@@ -1862,7 +1864,7 @@ function drawGear(cx, cy) {
 }
 function drawInfoBar() {
   // 몬스터 수 (필드 바로 위 한 줄)
-  const y = 130, n = G.monsters.length, bx = 24, bw = 672;
+  const y = 130 + TOP_PAD, n = G.monsters.length, bx = 24, bw = 672;
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; rr(bx, y - 16, bw, 32, 16); ctx.fill();
   const p = Math.min(1, n / BAL.maxMon);
   ctx.fillStyle = p > 0.8 ? '#dc2626' : p > 0.5 ? '#f97316' : '#22c55e';
@@ -2159,7 +2161,7 @@ function drawAugList() {
 // 화면 높이에 맞춰 배치: 위 UI는 위, 아래 UI는 아래, 맵은 그 사이 세로 중앙
 function layout() {
   DY = H - 1280;
-  const top = 150, bottom = 1070 + DY;
+  const top = 150 + TOP_PAD, bottom = 1070 + DY;
   FY = Math.round(top + (bottom - top - FW) / 2);
   GY = FY + TRACK; P0Y = FY + 36; P1Y = FY + FW - 36;
   SEG = [[360, P0Y, P0X, P0Y], [P0X, P0Y, P0X, P1Y], [P0X, P1Y, P1X, P1Y], [P1X, P1Y, P1X, P0Y], [P1X, P0Y, 360, P0Y]];
@@ -2253,7 +2255,7 @@ function drawField() {
   // 선택 칸 사거리
   if (G.selected >= 0 && G.grid[G.selected] && !G.grid[G.selected].tool) {
     const u = G.grid[G.selected], [cx, cy] = cellCenter(G.selected);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 162, W, H - 162); ctx.clip(); // 위쪽 라운드·몹 수 표시는 가리지 않게
+    ctx.save(); ctx.beginPath(); ctx.rect(0, TOPY, W, H - TOPY); ctx.clip(); // 위쪽 라운드·몹 수 표시는 가리지 않게
     ctx.fillStyle = 'rgba(250,204,21,0.10)'; ctx.strokeStyle = 'rgba(250,204,21,0.9)'; ctx.lineWidth = 3;
     ctx.setLineDash([12, 8]); ctx.lineDashOffset = -performance.now() / 50;
     ctx.beginPath();
@@ -2421,8 +2423,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.0'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 2;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.1'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 3;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_CODEX = [190, 1036, 100, 64], T_INV = [310, 1036, 100, 64], T_ACH = [430, 1036, 100, 64]; // 190~530 = 게임 시작 버튼 폭
 function titleToast(msg, color) { titleMsg = { msg, color: color || '#fff', t: 1.8 }; }
@@ -3010,7 +3012,7 @@ function frame(now) {
       }
     }
     drawBackground();
-    { const th = curTheme(); if (th.backdrop) { ctx.fillStyle = th.backdrop; ctx.fillRect(0, 162, W, H - 162); } } // 필드 스킨: 몹 수 표시 아래 전체 배경색
+    { const th = curTheme(); if (th.backdrop) { ctx.fillStyle = th.backdrop; ctx.fillRect(0, TOPY, W, H - TOPY); } } // 필드 스킨: 몹 수 표시 아래 전체 배경색
     drawField(); drawAmbient();
     if (G.snapPending) { // 게임 오버 순간의 필드 모습 저장 (게임 결과 화면용)
       G.snapPending = false;
@@ -3027,7 +3029,7 @@ function frame(now) {
     drawDoor();
     drawOverlays();
     if (G.paused && mode === 'play' && !settingsOpen) {
-      ctx.fillStyle = 'rgba(5,5,15,0.55)'; ctx.fillRect(0, 162, W, H - 162); // 필드 배경과 같은 크기 (몹 수 표시 아래 전체)
+      ctx.fillStyle = 'rgba(5,5,15,0.55)'; ctx.fillRect(0, TOPY, W, H - TOPY); // 필드 배경과 같은 크기 (몹 수 표시 아래 전체)
       text('일시정지', 360, FY + FW / 2 - 20, 56, '#fff', 'center', 900, 7);
       text('왼쪽 위 배속 버튼을 누르면 x1로 계속합니다', 360, FY + FW / 2 + 40, 22, '#cbd5e1', 'center', 700, 4);
     }
