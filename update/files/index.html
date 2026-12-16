@@ -142,6 +142,7 @@ const RAR_DESC = ['단일 공격', '단일 공격', '단일 공격', '범위 공
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 function convertCost(u) { return 500 + 250 * ((u.count || 1) - 1); } // 변환(신화·태초): 500 + 250 × (겹친 수 - 1)
 const NO_SELL = 4; // 이 레어도 이상은 판매 불가
+function bulkSellMax() { return hasAug('robot') && !G.robotDone ? 3 : NO_SELL; } // 종족별 판매 상한: '봇이지 뭐~' 합체 전엔 전설 미만 (합체 재료 보호)
 const RAR_TEXT_DARK = [true, false, false, true, true, false, false];
 const START_COINS = 100;
 const TICKET_TABLE = [[2, 50], [3, 40], [4, 10]]; // 50~60라운드: 영웅 50 / 전설 40 / 에픽 10
@@ -307,6 +308,7 @@ const I18N = {
   '유닛 판매 가격 ×{0}': ['Unit sell price ×{0}', 'ユニット売却額×{0}', '单位出售价格×{0}', '單位出售價格×{0}'],
   '전설 이상 유닛 확률 {0}배': ['Legendary+ unit odds ×{0}', 'レジェンド以上の確率{0}倍', '传说以上单位几率{0}倍', '傳說以上單位機率{0}倍'],
   '복제 유닛 획득 (다른 유닛에 끌어다 놓으면 완전 복제)': ['Get a Copy unit (drag onto another unit to make a perfect copy)', 'コピーユニット獲得(他のユニットにドラッグすると完全コピー)', '获得复制单位(拖到其他单位上即可完全复制)', '獲得複製單位(拖到其他單位上即可完全複製)'],
+  '종족별 전설 {0}개씩 보유 시 게이타로보로 합체 (합체 전까지 종족별 판매는 전설 미만)': ['Owning {0} Legendary of each race combines them into 3-In-1 Super Knight (until then, Sell by race only sells below Legendary)', '各種族のレジェンドを{0}体ずつ揃えるとガッターロボに合体（合体するまで種族別売却はレジェンド未満）', '每个种族各持有{0}个传说时合体为三合一全能侠（合体前按种族出售仅限传说以下）', '每個種族各持有{0}個傳說時合體為三合一全能俠（合體前按種族出售僅限傳說以下）'],
   '종족별 전설 {0}개씩 보유 시 게이타로보로 합체': ['Owning {0} Legendary of each race combines them into 3-In-1 Super Knight', '各種族のレジェンドを{0}体ずつ揃えるとガッターロボに合体', '每个种族各持有{0}个传说时合体为三合一全能侠', '每個種族各持有{0}個傳說時合體為三合一全能俠'],
   '게임 오버 시 {0}회 부활, 적 전멸, 랜덤 신화 유닛 하나와 {1} 골드 획득': ['On game over, revive {0} time: wipes all enemies, grants a random Mythic unit and {1} gold', 'ゲームオーバー時に{0}回復活、敵全滅、ランダムなミシック1体と{1}ゴールド獲得', '游戏结束时复活{0}次,消灭所有敌人,并获得随机神话单位1个和{1}金币', '遊戲結束時復活{0}次,消滅所有敵人,並獲得隨機神話單位1個和{1}金幣'],
   '필드의 모든 유닛을 제거하고 주종족 태초 {0}개 획득': ['Removes every unit on the field and grants {0} Primordial of your main race', 'フィールドの全ユニットを消し、主種族の原初を{0}体獲得', '移除场上所有单位,获得主种族太初{0}个', '移除場上所有單位,獲得主種族太初{0}個'],
@@ -387,6 +389,8 @@ const I18N = {
   '최근 게임': ['Recent games', '最近のゲーム', '最近游戏', '最近遊戲'],
   '아직 기록이 없습니다': ['No records yet', 'まだ記録がありません', '暂无记录', '尚無記錄'],
   '강화 레벨': ['Upgrade level', '強化レベル', '强化等级', '強化等級'],
+  '보스 체력바가 캐릭터에 가려지지 않도록 수정': ['Boss HP bar no longer hidden behind characters', 'ボスのHPバーがキャラに隠れないよう修正', '修复Boss血条被角色遮挡的问题', '修正Boss血條被角色遮擋的問題'],
+  "'봇이지 뭐~' 획득 후 합체 전까지 종족별 판매는 전설 미만만 판매": ["After getting 'It's Just a Bot~', Sell by race only sells below Legendary until the merge", '「どうせボットでしょ~」獲得後、合体するまで種族別売却はレジェンド未満のみ', '获得「反正是人机啦~」后，合体前按种族出售仅出售传说以下', '獲得「反正是電腦啦~」後，合體前按種族出售僅出售傳說以下'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -395,6 +399,7 @@ const I18N = {
   '공격력 +{0}': ['ATK +{0}', '攻撃力 +{0}', '攻击力 +{0}', '攻擊力 +{0}'],
   '{0} 판매': ['Sell {0}', '{0}売却', '出售{0}', '出售{0}'],
   '{0}개 (에픽 미만)': ['{0} units (below Epic)', '{0}体(エピック未満)', '{0}个(史诗以下)', '{0}個(史詩以下)'],
+  '{0}개 (전설 미만)': ['{0} units (below Legendary)', '{0}体(レジェンド未満)', '{0}个(传说以下)', '{0}個(傳說以下)'],
   '판매할 유닛 없음': ['No units to sell', '売却できるユニットなし', '没有可出售的单位', '沒有可出售的單位'],
   '한 번 더 누르면 판매': ['Tap again to sell', 'もう一度押すと売却', '再按一次出售', '再按一次出售'],
   '한 번 더 누르면 구매': ['Tap again to buy', 'もう一度押すと購入', '再按一次购买', '再按一次購買'],
@@ -760,7 +765,7 @@ const AUGS = [
   { id: 'lowrisk', t: 1, n: '로우리스크', d: '유닛 판매 가격 ×1.5' },
   { id: 'gamble', t: 2, n: '타짜', d: '전설 이상 유닛 확률 3배' },
   { id: 'doppel', t: 2, n: '메타몽', d: '복제 유닛 획득 (다른 유닛에 끌어다 놓으면 완전 복제)' },
-  { id: 'robot', t: 2, n: '봇이지 뭐~', d: '종족별 전설 1개씩 보유 시 게이타로보로 합체' },
+  { id: 'robot', t: 2, n: '봇이지 뭐~', d: '종족별 전설 1개씩 보유 시 게이타로보로 합체 (합체 전까지 종족별 판매는 전설 미만)' },
   { id: 'revive', t: 2, n: '무효오오옷!', d: '게임 오버 시 1회 부활, 적 전멸, 랜덤 신화 유닛 하나와 500 골드 획득' },
   { id: 'sacrifice', t: 2, n: '올인', d: '필드의 모든 유닛을 제거하고 주종족 태초 1개 획득' },
   { id: 'master', t: 2, n: '샤타포스', d: '강화 비용 -50%' },
@@ -1013,13 +1018,15 @@ function doSell(i) {
 }
 function raceSellTotal(race) {
   let v = 0, n = 0;
-  for (const u of G.grid) if (u && !u.tool && !u.special && u.race === race && u.rar < NO_SELL) { v += sellValue(u); n += u.count; }
+  const mx = bulkSellMax();
+  for (const u of G.grid) if (u && !u.tool && !u.special && u.race === race && u.rar < mx) { v += sellValue(u); n += u.count; }
   return { v, n };
 }
 function doSellAll(race) {
   const { v, n } = raceSellTotal(race);
   if (!n) { toast(`판매할 ${RACES[race].n} 유닛이 없습니다`, '#f87171'); sfx('deny'); return; }
-  for (let i = 0; i < 25; i++) { const u = G.grid[i]; if (u && !u.tool && !u.special && u.race === race && u.rar < NO_SELL) G.grid[i] = null; }
+  const mx = bulkSellMax();
+  for (let i = 0; i < 25; i++) { const u = G.grid[i]; if (u && !u.tool && !u.special && u.race === race && u.rar < mx) G.grid[i] = null; }
   if (G.selected >= 0 && !G.grid[G.selected]) G.selected = -1;
   addCoins(v); stat('sell', v); sfx('sell'); toast(`${RACES[race].n} ${n}개 판매  +${v} 골드`, '#fde047');
 }
@@ -1705,7 +1712,9 @@ function drawMonster(m) {
     ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
     ctx.fillStyle = p > 0.5 ? '#4ade80' : p > 0.2 ? '#facc15' : '#f87171'; ctx.fillRect(bx, by, bw * p, 4);
   }
-  if (m.boss) { // 머리 위 체력바
+}
+function drawBossBar(m) { // 보스 머리 위 체력바 (캐릭터보다 위에 그림)
+  {
     const bw = 90, bx = m.x - bw / 2, by = m.y - m.r - 34;
     ctx.fillStyle = 'rgba(0,0,0,0.8)'; rr(bx - 3, by - 3, bw + 6, 16, 5); ctx.fill();
     ctx.fillStyle = '#3f0d0d'; ctx.fillRect(bx, by, bw, 10);
@@ -1938,7 +1947,7 @@ function drawMiddle() {
       ctx.lineWidth = 3; ctx.strokeStyle = conf ? '#fde047' : (r === 0 ? '#7a7a88' : 'rgba(255,255,255,0.35)'); rr(bx, by + down, bw, bh, 16); ctx.stroke();
       const dark = r === 1 && !conf, tc = dark ? '#1d1b26' : '#ffffff', st = dark ? 0 : 3;
       text(`${R.n} 판매`, bx + bw / 2, by + down + 28, 25, tc, 'center', 900, st, bw - 14);
-      text(n ? `${n}개 (에픽 미만)` : '판매할 유닛 없음', bx + bw / 2, by + down + 64, 17, dark ? '#475569' : '#e2e8f0', 'center', 700, st ? 2 : 0, bw - 12);
+      text(n ? (bulkSellMax() === 3 ? `${n}개 (전설 미만)` : `${n}개 (에픽 미만)`) : '판매할 유닛 없음', bx + bw / 2, by + down + 64, 17, dark ? '#475569' : '#e2e8f0', 'center', 700, st ? 2 : 0, bw - 12);
       ctx.fillStyle = conf ? 'rgba(250,204,21,0.95)' : 'rgba(220,38,38,0.9)'; rr(bx + 16, by + down + 96, bw - 32, 34, 12); ctx.fill();
       text(conf ? '한 번 더 누르면 판매' : `+${v.toLocaleString()} 골드`, bx + bw / 2, by + down + 113.5, conf ? 16 : 19, conf ? '#1d1b26' : '#ffffff', 'center', 800, 0, bw - 16);
       ctx.globalAlpha = 1;
@@ -2284,6 +2293,7 @@ function drawField() {
       const up = i - 5; if (up >= 0 && G.grid[up]) { const [ux, uy] = cellCenter(up); drawUnit(up, G.grid[up], ux, uy, drag && drag.active && drag.from === up ? 0.35 : 1, 'ui'); } }
   }
   if (hasAug('spot') && G.spot >= 0 && !G.grid[G.spot]) drawSpotlight(); // 빈 칸
+  for (const m of G.monsters) if (m.boss && !m.dead) drawBossBar(m); // 보스 체력바는 캐릭터에 가려지지 않게
   // 선택 칸 사거리
   if (G.selected >= 0 && G.grid[G.selected] && !G.grid[G.selected].tool) {
     const u = G.grid[G.selected], [cx, cy] = cellCenter(G.selected);
@@ -2464,8 +2474,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.3'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 5;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.4'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 6;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2617,6 +2627,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.1.4', ['보스 체력바가 캐릭터에 가려지지 않도록 수정', "'봇이지 뭐~' 획득 후 합체 전까지 종족별 판매는 전설 미만만 판매"]],
   ['1.1.3', ['메인 화면에 기록 추가 (최고 기록, 최근 10게임)', '게임 결과에 종족별 강화 레벨 표시', '증강 선택 창을 접은 상태에서 확률표 확인 가능', '스포트라이트 표시 개선 (캐릭터 위, 아래 칸 큰 캐릭터 뒤)', '리츠키 크기 소폭 감소', '메인 화면에 업데이트 내역 추가', '업데이트 적용 후 완료 텍스트 표시']],
   ['1.1.2', ['일시정지 버튼과 배속 버튼 분리', '유닛을 끌어서 놓으면 선택 해제']],
   ['1.1.1', ['앱 아이콘 변경', '카메라에 가려지지 않도록 인게임 상단 여백 추가']],
