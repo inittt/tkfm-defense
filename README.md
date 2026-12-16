@@ -18,7 +18,22 @@
 | 폴더 | 내용 |
 |---|---|
 | `web/index.html` | 게임 전체 (HTML 파일 하나) |
-| `android/` | 웹 버전을 감싸는 안드로이드 앱 (`build.sh`로 빌드) |
+| `android/` | 웹 버전을 감싸는 안드로이드 앱 (`build.sh`로 빌드, 업데이트 기능 포함) |
+| `tools/build_content.py` | 게임을 코드·그림 파일로 나누고 `update/`에 반영 |
+| `update/` | 업데이트 서버가 읽는 버전 정보와 파일 |
+
+## 업데이트 (v1.1.0부터)
+
+앱은 켤 때 업데이트 서버에서 새 버전을 확인하고, **바뀐 파일만** 받아 둡니다. 메인 화면의 "새 버전 적용하기"를 누르면 바로 적용됩니다.
+서버에 연결이 안 되면 마지막으로 받아 둔 버전으로 그대로 실행됩니다.
+
+### 새 버전 내는 법
+1. `web/index.html`을 수정하고 `GAME_VERSION`(표시용)과 `GAME_BUILD`(1씩 증가)를 올립니다.
+2. `python3 tools/build_content.py --publish` → `update/` 폴더가 새 버전으로 바뀝니다.
+3. 커밋·푸시하면 최대 60초 안에 앱 사용자에게 안내됩니다.
+
+앱 자체(`android/`)를 바꿨을 때만 `android/AndroidManifest.xml`의 `versionCode`를 올려 apk를 새로 빌드하고 Release에 올립니다.
+`tools/build_content.py`가 그 versionCode를 `update/manifest.json`의 `apk.code`에 넣으므로, 이전 앱에는 "새 앱 버전 받기"가 뜹니다.
 
 ## 안내
 

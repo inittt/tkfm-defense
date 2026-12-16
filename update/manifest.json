@@ -1,11 +1,120 @@
 {
- "build": 1,
- "version": "1.0.0",
- "minApk": 1,
+ "build": 2,
+ "version": "1.1.0",
+ "minApk": 2,
  "apk": {
-  "code": 1,
-  "name": "1.0.0",
+  "code": 2,
+  "name": "1.1.0",
   "url": "https://github.com/inittt/tkfm-defense/releases/latest"
  },
- "files": {}
+ "files": {
+  "data/sprites/eb8298eb8298.webp": {
+   "sha256": "49f8f877468e323a051f7b8f1138a05024b43a470116280f81c1c1cce6a1e9f3",
+   "size": 105748
+  },
+  "data/sprites/eb8298ed9484eb9dbceb9dbc.webp": {
+   "sha256": "4acfd083e7e64c0be51583dc0ae5a8cdf74525db8511b59a8788fd115f8ff89f",
+   "size": 116448
+  },
+  "data/sprites/eb9e80.webp": {
+   "sha256": "7af702cc300693df642794442b496bcea1af0e882eb86149cbc6c0a893ea0947",
+   "size": 164438
+  },
+  "data/sprites/eba19cebb487.webp": {
+   "sha256": "c82f1bd8412ee82866c53608af56a03dcf9a3ba8f021ebc13a6013a9ede24a0d",
+   "size": 136646
+  },
+  "data/sprites/eba3a8eba3a8.webp": {
+   "sha256": "4d0e8d15ac9c62365ca3a71d6cbcaa09987cc55c94cb3a3b34c4741d563e9ccc",
+   "size": 124344
+  },
+  "data/sprites/eba6acecb8a0ed82a4.webp": {
+   "sha256": "1a073528bcefba204d4576361293a236efe614a2652bec61b60748f478ba1554",
+   "size": 109910
+  },
+  "data/sprites/eba788ec999520ec8b9ceca080.webp": {
+   "sha256": "a06fce91facfa65eb86680b59620b33ff4906808f3ad01f13caeee2dd00d2233",
+   "size": 61504
+  },
+  "data/sprites/ebacb4ec9798eb9dbc.webp": {
+   "sha256": "2f085b366663c1892725e06afb70208eee4d42b072edba73dd6bc352db973160",
+   "size": 173284
+  },
+  "data/sprites/ebafb8eb8298ec9a94ebafb8.webp": {
+   "sha256": "6172865d92ff9f9f3da00f82832c54044c32fb15cd37b9407b216eb24a4ab6bb",
+   "size": 133014
+  },
+  "data/sprites/ebb094ec958c.webp": {
+   "sha256": "8bc2db685e726482b568c6fc1f4461f1973975c364e940e972fd03870c1b8618",
+   "size": 143348
+  },
+  "data/sprites/ebb88ceba6aced8ab8eb8b88.webp": {
+   "sha256": "24669595fdb2c372064373fe5ad51a16e5c72ae688df2050da0a1af8aa86ffbc",
+   "size": 127654
+  },
+  "data/sprites/ec82acec83a4.webp": {
+   "sha256": "f0bbc6723993fb9ce0186ca6cda9bf0cf6e5fac7e561d216fe0221f256bcc1bf",
+   "size": 132926
+  },
+  "data/sprites/ec82aced8384.webp": {
+   "sha256": "2fac08059965b20bb34b5699fb141c8d2056e40636c3b779e5b68b389ef0aa48",
+   "size": 109024
+  },
+  "data/sprites/ec82b4eba3a8ec8b9cec9584.webp": {
+   "sha256": "3d1ecc6624cdf445a5c17d4f678e1f824fd62fc3ece4934d586aaef0b83cdc03",
+   "size": 113678
+  },
+  "data/sprites/ec8a88ed8590.webp": {
+   "sha256": "b7bfd96f4ece9e4102e116a0a058957ba40e0d6a862a0123adf070ecc4bcaaa0",
+   "size": 110448
+  },
+  "data/sprites/ec8b9ceca080.webp": {
+   "sha256": "f3608468e037ddf63f86678eb1ae40a71a0b6b44ca663de5edf368ff95f06498",
+   "size": 123094
+  },
+  "data/sprites/ec8b9ceca688ecb9b4.webp": {
+   "sha256": "bd1d27780d0298786e880751becc45b4439749619a0372e81549e36fbe79b959",
+   "size": 117624
+  },
+  "data/sprites/ec9584eba5b4ed8bb0ec9584.webp": {
+   "sha256": "56bfb31b633bcc89b701fdcc37a6e6ae12a5c499d85277a9f2fe56dcefc7989f",
+   "size": 89562
+  },
+  "data/sprites/ec9584ec95bceb84a4.webp": {
+   "sha256": "6786b2163d5225157844722c5a7cbf06ff827d2cced5d1d13bec10b8d00d8202",
+   "size": 104440
+  },
+  "data/sprites/ec9584ec9db4ecb9b4.webp": {
+   "sha256": "e7db032d55fbe62136bd64d7b16ffb71d0724a522c1f871e7a72aeafc29e7710",
+   "size": 90948
+  },
+  "data/sprites/ec9ab8ed8380.webp": {
+   "sha256": "8809198d991fb0c02d3c7a59582f2253c6290b447cda53da66031ad02b934f8d",
+   "size": 129492
+  },
+  "data/sprites/ec9db4ebb894eba6acec8aa4.webp": {
+   "sha256": "fd6e7969c41fffa38c180885fbe1ec173d0894ffac741a5425cd5e4ba03a78a1",
+   "size": 107236
+  },
+  "data/sprites/ed86a0ed8380eb9dbc.webp": {
+   "sha256": "9ac232f263b7ae9dc8c15d8a5128257e96c5360c4a516be28914f5e8bdf7efe1",
+   "size": 151898
+  },
+  "data/walls/31.jpg": {
+   "sha256": "80b56afefb59220d228e74ab9d52ffa9155176b118271c01681dd046326c79ad",
+   "size": 169975
+  },
+  "data/walls/32.jpg": {
+   "sha256": "1f2123722cc2b98c286b8b0dbad31b0e58b32d0c13824b50839b533f4e9a4dfc",
+   "size": 161699
+  },
+  "data/walls/33.jpg": {
+   "sha256": "d27c2600fa05b6b8974388ebc4f9e047d4b7cf2484d9d629b8e89c0377b50d2d",
+   "size": 150871
+  },
+  "index.html": {
+   "sha256": "7587dc9a22ed9f05e98eecaa20243d7eb448c1e855246141ad3e94d00d1fe75e",
+   "size": 226883
+  }
+ }
 }

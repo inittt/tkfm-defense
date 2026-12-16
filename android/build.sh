@@ -7,11 +7,12 @@
 set -e
 cd "$(dirname "$0")"
 BT=${BT:?build-tools 경로}; AJ=${AJ:?android.jar 경로}; KS=${KS:?keystore 경로}; KS_PASS=${KS_PASS:?keystore 비밀번호}
-mkdir -p assets && cp ../web/index.html assets/index.html   # 웹 버전을 그대로 앱에 넣음
+python3 ../tools/build_content.py   # 웹 버전(web/index.html)을 코드·그림 파일로 나눔 → dist/content
+rm -rf assets && mkdir -p assets && cp -r ../dist/content/. assets/   # 앱 기본 내용
 rm -rf build; mkdir -p build/res build/classes build/dex
 $BT/aapt2 compile --dir res -o build/res/
 $BT/aapt2 link -o build/unsigned.apk -I $AJ --manifest AndroidManifest.xml -A assets build/res/*.flat --auto-add-overlay
-javac -source 8 -target 8 -bootclasspath $AJ -classpath $AJ -d build/classes src/com/fanmade/tkfmdefense/MainActivity.java
+javac -encoding UTF-8 -source 8 -target 8 -bootclasspath $AJ -classpath $AJ -d build/classes src/com/fanmade/tkfmdefense/*.java
 $BT/d8 --release --min-api 24 --lib $AJ --output build/dex $(find build/classes -name '*.class')
 (cd build/dex && zip -q ../unsigned.apk classes.dex)
 $BT/zipalign -f -p 4 build/unsigned.apk build/aligned.apk

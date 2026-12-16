@@ -1,7 +1,10 @@
 package com.fanmade.tkfmdefense;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -9,12 +12,27 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONObject;
+
+import java.io.File;
+
 public class MainActivity extends Activity {
+    /** 업데이트 서버 (게임 파일은 GitHub inittt/tkfm-defense 의 update/ 를 이 서버가 전달) */
+    static final String UPDATE_SERVER = "https://port-0-tenkafuma-assistant-server-1272llx2xidhk.sel5.cloudtype.app/tkfm/update";
+
     private WebView web;
+    private Updater updater;
+    private SharedPreferences prefs;
+    /** 지금 화면에 열린 내용의 build */
+    private volatile long loadedBuild = -1;
+    /** 게임 화면에 알려 줄 업데이트 안내 (페이지가 열릴 때마다 다시 전달) */
+    private volatile String apkNotice, contentNotice;
+    private volatile long contentNoticeBuild = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,13 +52,86 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
-        web.setWebViewClient(new WebViewClient());
+        prefs = getSharedPreferences("tkfm_save", MODE_PRIVATE);
+        updater = new Updater(new File(getFilesDir(), "game"), new Updater.Assets() {
+            @Override
+            public java.io.InputStream open(String path) throws java.io.IOException { return getAssets().open(path); }
+        }, UPDATE_SERVER);
+        web.addJavascriptInterface(new Bridge(), "TkfmApp");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) { deliverNotices(); }
+        });
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(web);
         hideBars();
-        web.loadUrl("file:///android_asset/index.html");
+        openGame(); // 받아 둔 새 내용이 있으면 그것, 없으면 apk 안의 기본 내용
+        checkUpdateInBackground();
+    }
+
+    private void openGame() {
+        loadedBuild = updater.activeBuild();
+        web.loadUrl(updater.entryUrl());
+    }
+
+    /** 서버에서 새 앱·새 내용 확인 (실패해도 게임은 그대로) */
+    private void checkUpdateInBackground() {
+        new Thread(new Runnable() { @Override public void run() {
+            int code = 0;
+            try { code = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception ignored) {}
+            Updater.Result r = updater.check(code);
+            try {
+                if (r.apk != null) {
+                    JSONObject n = new JSONObject();
+                    n.put("type", "apk");
+                    n.put("version", r.apk.optString("name", ""));
+                    n.put("url", r.apk.optString("url", ""));
+                    if (r.apk.has("urlCn")) n.put("urlCn", r.apk.optString("urlCn"));
+                    apkNotice = n.toString();
+                }
+                if (r.contentVersion != null) {
+                    JSONObject n = new JSONObject();
+                    n.put("type", "content");
+                    n.put("version", r.contentVersion);
+                    contentNotice = n.toString();
+                    contentNoticeBuild = r.contentBuild;
+                }
+            } catch (Exception ignored) {}
+            runOnUiThread(new Runnable() { @Override public void run() { deliverNotices(); } });
+        } }, "tkfm-update").start();
+    }
+
+    private void deliverNotices() {
+        if (web == null) return;
+        // 이미 새 내용으로 열려 있으면 "적용하기" 안내는 필요 없음
+        if (contentNotice != null && loadedBuild >= contentNoticeBuild) contentNotice = null;
+        for (String n : new String[]{contentNotice, apkNotice}) {
+            if (n != null) web.evaluateJavascript("window.__tkfmNative && window.__tkfmNative(" + JSONObject.quote(n) + ")", null);
+        }
+    }
+
+    /** 게임(자바스크립트)에서 부르는 기능: 저장 데이터 보관, 새 내용으로 다시 열기, 링크 열기 */
+    private class Bridge {
+        @JavascriptInterface
+        public String load(String key) { return prefs.getString(key, null); }
+
+        @JavascriptInterface
+        public void save(String key, String value) { prefs.edit().putString(key, value).apply(); }
+
+        @JavascriptInterface
+        public void restart() {
+            runOnUiThread(new Runnable() { @Override public void run() { if (web != null) { contentNotice = null; openGame(); } } });
+        }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            if (url == null || !url.startsWith("https://")) return; // 안전한 주소만
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+            } });
+        }
     }
 
     @SuppressWarnings("deprecation")
