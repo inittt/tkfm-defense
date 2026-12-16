@@ -1,0 +1,6 @@
+# 서명 키는 절대 올리지 않음
+*.keystore
+*.jks
+# 빌드 결과
+android/build/
+android/assets/
