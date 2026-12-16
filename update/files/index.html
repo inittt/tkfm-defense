@@ -167,7 +167,7 @@ function posAt(d) {
 function cellCenter(i) { return [GX + (i % 5) * CELL + CELL / 2, GY + Math.floor(i / 5) * CELL + CELL / 2]; }
 
 const BTN = {
-  speed: [16, 28 + TOP_PAD, 100, 72], coins: [244, 1007, 232, 48], settings: [600, 28 + TOP_PAD, 100, 72],
+  pause: [16, 28 + TOP_PAD, 100, 72], speed: [128, 28 + TOP_PAD, 100, 72], coins: [244, 1007, 232, 48], settings: [600, 28 + TOP_PAD, 100, 72],
   upgrade: [24, 1068, 208, 112], summon: [256, 1068, 208, 112], ticket: [488, 1068, 208, 112],
 };
 
@@ -363,6 +363,7 @@ const I18N = {
   '강화': ['Upgrade', '強化', '强化', '強化'],
   '종족 공격력 ↑': ['Race ATK ↑', '種族攻撃力↑', '种族攻击力↑', '種族攻擊力↑'],
   '판매': ['Sell', '売却', '出售', '出售'],
+  '변환': ['Convert', '変換', '转换', '轉換'],
   '종족별 판매': ['Sell by race', '種族別売却', '按种族出售', '按種族出售'],
   '{0}  Lv.{1}': ['{0}  Lv.{1}', '{0}  Lv.{1}', '{0}  Lv.{1}', '{0}  Lv.{1}'],
   '공격력 +{0}': ['ATK +{0}', '攻撃力 +{0}', '攻击力 +{0}', '攻擊力 +{0}'],
@@ -378,7 +379,7 @@ const I18N = {
   '새 버전 {0} 적용하기': ['Apply new version {0}', '新バージョン {0} を適用', '应用新版本 {0}', '套用新版本 {0}'],
   '새 앱 버전 {0} 받기': ['Get new app version {0}', '新しいアプリ {0} を入手', '获取新版应用 {0}', '取得新版 App {0}'],
   '일시정지': ['Paused', '一時停止', '暂停', '暫停'],
-  '왼쪽 위 배속 버튼을 누르면 x1로 계속합니다': ['Tap the speed button at the top left to resume at x1', '左上の倍速ボタンを押すとx1で再開します', '点击左上角倍速按钮以x1继续', '點擊左上角倍速按鈕以x1繼續'],
+  '왼쪽 위 ▶ 버튼을 누르면 계속합니다': ['Tap ▶ at the top left to resume', '左上の▶ボタンを押すと再開します', '点击左上角的 ▶ 按钮继续', '點擊左上角的 ▶ 按鈕繼續'],
   '라운드': ['Round', 'ラウンド', '回合', '回合'],
   '확률': ['Odds', '確率', '概率', '機率'],
   '등급': ['Grade', '等級', '等级', '等級'],
@@ -1840,13 +1841,14 @@ function drawEffect(e) {
   ctx.restore();
 }
 function drawTopBar() {
-  // 일시정지 / 배속
-  // 배속 버튼: x1 → x2 → x4 → 정지 → x1
-  if (G.paused) {
-    button(BTN.speed, '', { c1: '#16a34a', c2: '#14532d' });
-    const [bx, by, bw, bh] = BTN.speed, cx = bx + bw / 2, cy = by + bh / 2 + (pressed === BTN.speed ? 4 : 0);
-    ctx.fillStyle = '#fff'; ctx.fillRect(cx - 13, cy - 15, 9, 30); ctx.fillRect(cx + 4, cy - 15, 9, 30);
-  } else button(BTN.speed, `x${G.speed}`, { size: 30, c1: G.speed > 1 ? '#7c3aed' : '#3b3f6b', c2: G.speed > 1 ? '#4c1d95' : '#262945' });
+  // 일시정지 버튼: 진행 중엔 ❚❚, 멈춘 동안엔 초록 ▶
+  { button(BTN.pause, '', G.paused ? { c1: '#16a34a', c2: '#14532d' } : {});
+    const [bx, by, bw, bh] = BTN.pause, cx = bx + bw / 2, cy = by + bh / 2 + (pressed === BTN.pause ? 4 : 0);
+    ctx.fillStyle = '#fff';
+    if (G.paused) { ctx.beginPath(); ctx.moveTo(cx - 11, cy - 17); ctx.lineTo(cx + 16, cy); ctx.lineTo(cx - 11, cy + 17); ctx.closePath(); ctx.fill(); }
+    else { ctx.fillRect(cx - 13, cy - 15, 9, 30); ctx.fillRect(cx + 4, cy - 15, 9, 30); } }
+  // 배속 버튼: x1 → x2 → x4 → x1
+  button(BTN.speed, `x${G.speed}`, { size: 30, c1: G.speed > 1 ? '#7c3aed' : '#3b3f6b', c2: G.speed > 1 ? '#4c1d95' : '#262945' });
   // 라운드 / 남은 시간 (상단 중앙)
   const bossR = G.round % 10 === 0, tt = Math.max(0, Math.ceil(G.roundT));
   text(`ROUND ${G.round}`, 360, 52 + TOP_PAD, 34, bossR ? '#fca5a5' : '#fff', 'center', 900, 5);
@@ -2423,8 +2425,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.1'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 3;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.2'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 4;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_CODEX = [190, 1036, 100, 64], T_INV = [310, 1036, 100, 64], T_ACH = [430, 1036, 100, 64]; // 190~530 = 게임 시작 버튼 폭
 function titleToast(msg, color) { titleMsg = { msg, color: color || '#fff', t: 1.8 }; }
@@ -2703,6 +2705,7 @@ function drawTitle(dt) {
 }
 
 /* ---------------- 입력 ---------------- */
+let sellPress = null; // 판매 버튼을 누른 위치 (끌면 바로 아래 칸 유닛을 옮김)
 let pressed = null, drag = null, sliderDrag = null, pressedRace = -1, pressedSell = -1, hold = null;
 function toLogical(e) { return [(e.clientX - offX) / scale, (e.clientY - offY) / scale]; }
 function cellAt(x, y) {
@@ -2772,8 +2775,8 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   // 판매 버튼 우선
-  if (G.selected >= 0 && G.grid[G.selected] && G.grid[G.selected].rar !== 4 && !G.grid[G.selected].tool && !G.grid[G.selected].special && inRect(x, y, sellBtnRect(G.selected))) { pressed = 'sell'; return; }
-  for (const k of ['speed', 'settings', 'upgrade', 'summon', 'ticket']) if (inRect(x, y, BTN[k])) { pressed = BTN[k]; if (k === 'summon') hold = { t: 0, n: 0, x, y }; return; }
+  if (G.selected >= 0 && G.grid[G.selected] && G.grid[G.selected].rar !== 4 && !G.grid[G.selected].tool && !G.grid[G.selected].special && inRect(x, y, sellBtnRect(G.selected))) { pressed = 'sell'; sellPress = { sx: x, sy: y, below: G.selected + 5 < 25 ? G.selected + 5 : -1 }; return; }
+  for (const k of ['pause', 'speed', 'settings', 'upgrade', 'summon', 'ticket']) if (inRect(x, y, BTN[k])) { pressed = BTN[k]; if (k === 'summon') hold = { t: 0, n: 0, x, y }; return; }
   if (inRect(x, y, PROB_BTN)) { pressed = PROB_BTN; return; }
   if (inRect(x, y, AUG_BTN)) { pressed = AUG_BTN; return; }
   if (sellAllVisible()) for (let r = 0; r < 3; r++) if (inRect(x, y, SELLALL[r])) { pressed = SELLALL[r]; return; }
@@ -2791,16 +2794,22 @@ cv.addEventListener('pointermove', e => {
   const [x, y] = toLogical(e);
   if (hold) { hold.x = x; hold.y = y; }
   if (sliderDrag) { setSlider(sliderDrag, x); return; }
+  if (pressed === 'sell' && sellPress && Math.hypot(x - sellPress.sx, y - sellPress.sy) > 14) {
+    // 판매 버튼에서 끌기 시작 → 버튼에 가려진 바로 아래 칸의 유닛을 옮기려는 것으로 판단
+    const bi = sellPress.below; sellPress = null;
+    if (bi >= 0 && G.grid[bi]) { pressed = null; G.selBoss = null; drag = { from: bi, sx: x, sy: y, x, y, active: true }; G.selected = -1; }
+  }
   if (drag) { drag.x = x; drag.y = y; if (!drag.active && Math.hypot(x - drag.sx, y - drag.sy) > 14) { drag.active = true; G.selected = -1; } }
 });
 function endPointer(e, cancel) {
-  pressedRace = -1; pressedSell = -1;
+  pressedRace = -1; pressedSell = -1; sellPress = null;
   const held = hold && hold.n > 0; hold = null;
   let [x, y] = toLogical(e);
   if (mode !== 'play' || settingsOpen || probOpen || augListOpen || (G && G.augOffer)) y -= DY / 2;
   if (sliderDrag) { sliderDrag = null; sfx('click'); return; }
   if (drag) {
     const d = drag; drag = null;
+    if (d.active) G.selected = -1; // 끌어서 놓으면 선택(포커스) 해제
     if (cancel) return;
     if (!d.active) { G.selected = G.selected === d.from ? -1 : d.from; upgradeOpen = false; sellOpen = false; sfx('click'); return; }
     const ti = cellAt(x, y);
@@ -2810,16 +2819,15 @@ function endPointer(e, cancel) {
         const total = b.count * 2, keep = b.special ? b.count : Math.min(5, total), rest = total - keep;
         b.count = keep; b.pop = 0.4;
         G.grid[d.from] = rest > 0 ? Object.assign({}, b, { count: rest, cd: 0.3, pop: 0.4, atk: 0, hits: 0 }) : null;
-        G.selected = ti;
         showBanner('복제!', '#a78bfa', `${unitName(b)}${b.count > 1 ? ' ×' + b.count : ''}`); sfx('rare'); return;
       }
       if (a.tool === 'stone' && b && !b.tool && !b.special && b.rar < 6) { // 승급석: 다음 등급으로 (태초까지)
-        b.rar++; b.pop = 0.4; G.grid[d.from] = null; G.selected = ti;
+        b.rar++; b.pop = 0.4; G.grid[d.from] = null;
         showBanner('승급!', RAR[b.rar].c, `${RAR[b.rar - 1].n} → ${RAR[b.rar].n} · ${unitName(b)}`); sfx('rare'); return;
       }
       if (a.tool === 'stone' && b && !b.tool) { toast('태초·특수 유닛은 승급할 수 없습니다', '#f87171'); sfx('deny'); return; }
-      if (b && !a.tool && !b.tool && !a.special && !b.special && b.race === a.race && b.rar === a.rar && b.count + a.count <= 5) { b.count += a.count; b.pop = 0.3; G.grid[d.from] = null; G.selected = ti; }
-      else { G.grid[ti] = a; G.grid[d.from] = b; G.selected = ti; a.pop = 0.2; }
+      if (b && !a.tool && !b.tool && !a.special && !b.special && b.race === a.race && b.rar === a.rar && b.count + a.count <= 5) { b.count += a.count; b.pop = 0.3; G.grid[d.from] = null; }
+      else { G.grid[ti] = a; G.grid[d.from] = b; a.pop = 0.2; }
       sfx('click');
     }
     return;
@@ -2872,12 +2880,8 @@ function endPointer(e, cancel) {
   if (p === SET.dmg || p === TSET.dmg) { dmgNum = !dmgNum; store.set('dmgNum', dmgNum); sfx('click'); return; }
   if (p === SET.retry) { sfx('click'); settingsOpen = false; const g = awardGems(); newGame(); if (g > 0) toast(`+${g} 젬 획득`, '#67e8f9'); return; }
   if (p === SET.exit) { sfx('click'); settingsOpen = false; awardGems(); mode = 'title'; return; }
-  if (p === BTN.speed) { // x1 → x2 → x4 → 정지 → x1
-    if (G.paused) { G.paused = false; G.speed = 1; } // 정지 후엔 x1
-    else if (G.speed === 4) G.paused = true;
-    else G.speed = G.speed === 1 ? 2 : 4;
-    sfx('click'); return;
-  }
+  if (p === BTN.pause) { G.paused = !G.paused; sfx('click'); return; } // 일시정지 / 계속
+  if (p === BTN.speed) { G.speed = G.speed === 1 ? 2 : G.speed === 2 ? 4 : 1; sfx('click'); return; } // x1 → x2 → x4 → x1 (멈춘 동안에도 바꿀 수 있음)
   if (p === BTN.settings) { settingsOpen = true; upgradeOpen = false; sfx('click'); return; }
   if (p === BTN.upgrade) { upgradeOpen = !upgradeOpen; sellOpen = false; G.selected = -1; sfx('click'); return; }
   if (p === BTN.summon) { if (!held) doSummon(); return; }
@@ -3031,7 +3035,7 @@ function frame(now) {
     if (G.paused && mode === 'play' && !settingsOpen) {
       ctx.fillStyle = 'rgba(5,5,15,0.55)'; ctx.fillRect(0, TOPY, W, H - TOPY); // 필드 배경과 같은 크기 (몹 수 표시 아래 전체)
       text('일시정지', 360, FY + FW / 2 - 20, 56, '#fff', 'center', 900, 7);
-      text('왼쪽 위 배속 버튼을 누르면 x1로 계속합니다', 360, FY + FW / 2 + 40, 22, '#cbd5e1', 'center', 700, 4);
+      text('왼쪽 위 ▶ 버튼을 누르면 계속합니다', 360, FY + FW / 2 + 40, 22, '#cbd5e1', 'center', 700, 4);
     }
     if (settingsOpen || probOpen || augListOpen || G.augOffer || mode === 'over') { ctx.save(); ctx.translate(0, DY / 2); if (settingsOpen) drawSettings(); else if (probOpen && mode === 'play') drawProb(); else if (augListOpen && mode === 'play') drawAugList(); else if (G.augOffer && mode === 'play') drawAugOffer(); if (mode === 'over') drawOver(); ctx.restore(); }
   }
