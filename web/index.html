@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0b0b14">
-<title>텐카푸마 디펜스 (팬게임)</title>
+<title>텐카푸마 Defense (팬게임)</title>
 <meta name="claude:search" content="세로형 모바일 랜덤 디펜스 팬게임. 5x5 배치판 바깥을 도는 몬스터를 소환한 유닛으로 막는다. 마족·인간·야인 3종족과 7단계 레어도, 겹치기, 강화, 보스와 소환권이 있다. 어두운 보라색 화면에 동그라미 임시 캐릭터로 표시된다.">
 <style>
 html,body{margin:0;height:100%;background:#0b0b14;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -24,7 +24,7 @@ window.SPRITE_DATA = {"나나": {"fw": 127, "fh": 169, "idle": 6, "attack": 8, "
 <script>
 'use strict';
 /* ============================================================
-   텐카푸마 디펜스 (팬게임) — 단일 파일 HTML5 캔버스 게임
+   텐카푸마 Defense (팬게임) — 단일 파일 HTML5 캔버스 게임
    ============================================================ */
 const W = 720;
 let H = 1280, DY = 0, layoutReady = false; // 세로로 긴 화면이면 논리 높이를 늘림
@@ -391,6 +391,8 @@ const I18N = {
   '강화 레벨': ['Upgrade level', '強化レベル', '强化等级', '強化等級'],
   '보스 체력바가 캐릭터에 가려지지 않도록 수정': ['Boss HP bar no longer hidden behind characters', 'ボスのHPバーがキャラに隠れないよう修正', '修复Boss血条被角色遮挡的问题', '修正Boss血條被角色遮擋的問題'],
   "'봇이지 뭐~' 획득 후 합체 전까지 종족별 판매는 전설 미만만 판매": ["After getting 'It's Just a Bot~', Sell by race only sells below Legendary until the merge", '「どうせボットでしょ~」獲得後、合体するまで種族別売却はレジェンド未満のみ', '获得「反正是人机啦~」后，合体前按种族出售仅出售传说以下', '獲得「反正是電腦啦~」後，合體前按種族出售僅出售傳說以下'],
+  '앱 manifest 데이터 수정': ['Updated app manifest data', 'アプリのmanifestデータを修正', '修改应用manifest数据', '修改應用程式manifest資料'],
+  '게임 결과/기록 창에서 필드 확대': ['Larger field view in Game results / Records', 'ゲーム結果・記録画面でフィールドを拡大', '游戏结果/记录界面中放大场地', '遊戲結果/記錄介面中放大場地'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -555,7 +557,7 @@ const I18N = {
   '태초 소환': ['Primordial summons', '原初召喚', '太初召唤', '太初召喚'],
   '한 종족 강화': ['Race upgrade', '種族強化', '种族强化', '種族強化'],
   // ---- 문서 제목 ----
-  '텐카푸마 디펜스 (팬게임)': ['TKFM Defense (fan game)', '天下布魔ディフェンス(ファンゲーム)', '天下布魔 塔防(同人游戏)', '天下布魔 塔防(同人遊戲)'],
+  '텐카푸마 Defense (팬게임)': ['TKFM Defense (fan game)', '天下布魔 Defense(ファンゲーム)', '天下布魔 Defense(同人游戏)', '天下布魔 Defense(同人遊戲)'],
 };
 
 // 번역 엔진: 화면에 그리는 글자(fillText·strokeText·measureText)를 그 자리에서 번역
@@ -608,7 +610,7 @@ let FONTS = FONT_STACK[LANG];
 function applyLangEnv() {
   FONTS = FONT_STACK[LANG]; document.documentElement.lang = LANG_TAG[LANG]; cv.lang = LANG_TAG[LANG];
   try { if ('lang' in ctx) ctx.lang = LANG_TAG[LANG]; } catch (_) {}
-  document.title = tr('텐카푸마 디펜스 (팬게임)');
+  document.title = tr('텐카푸마 Defense (팬게임)');
 }
 function setLang(l) { LANG = l; store.set('lang', l); TR_CACHE.clear(); applyLangEnv(); }
 { const f = ctx.fillText.bind(ctx), st = ctx.strokeText.bind(ctx), ms = ctx.measureText.bind(ctx);
@@ -2441,7 +2443,8 @@ function drawResult(r) { // 게임 결과: 필드 모습 · 선택한 증강 · 
   // 필드 모습 (게임 오버 순간)
   const fs = 500, fx = 360 - fs / 2, fy = 252;
   ctx.fillStyle = '#0d0c1c'; rr(fx - 4, fy - 4, fs + 8, fs + 8, 22); ctx.fill();
-  if (rec.snap) { ctx.save(); ctx.beginPath(); ctx.roundRect(fx, fy, fs, fs, 18); ctx.clip(); ctx.drawImage(rec.snap, fx, fy, fs, fs); ctx.restore(); }
+  if (rec.snap) { const sw = rec.snap.width, cut = sw * (TRACK / 2) / FW; // 적 경로 절반 바깥은 잘라서 필드를 크게
+    ctx.save(); ctx.beginPath(); ctx.roundRect(fx, fy, fs, fs, 18); ctx.clip(); ctx.drawImage(rec.snap, cut, cut, sw - cut * 2, sw - cut * 2, fx, fy, fs, fs); ctx.restore(); }
   else if (rec.grid) drawRecordField(rec, fx, fy, fs);
   else text('필드 이미지를 불러오지 못했습니다', 360, fy + fs / 2, 20, '#94a3b8', 'center', 700);
   // 종족별 강화 레벨
@@ -2474,8 +2477,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.4'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 6;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.5'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 7;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2594,7 +2597,8 @@ function drawRecordField(rec, x, y, size) { // 저장한 필드를 (x, y) 정사
   const real = G; let g = REC_G.get(rec); if (!g) { g = recordG(rec); REC_G.set(rec, g); } G = g;
   try {
     ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, 18); ctx.clip();
-    ctx.translate(x, y); ctx.scale(size / FW, size / FW); ctx.translate(-FX, -FY);
+    const inner = FW - TRACK; // 적 경로 절반 바깥은 잘라서 필드를 크게
+    ctx.translate(x, y); ctx.scale(size / inner, size / inner); ctx.translate(-(FX + TRACK / 2), -(FY + TRACK / 2));
     const th = curTheme(); ctx.fillStyle = th.backdrop || '#07070f'; ctx.fillRect(FX, FY, FW, FW);
     drawField(); ctx.restore();
   } catch (_) { ctx.restore(); } finally { G = real; }
@@ -2627,6 +2631,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.1.5', ['앱 manifest 데이터 수정', '게임 결과/기록 창에서 필드 확대']],
   ['1.1.4', ['보스 체력바가 캐릭터에 가려지지 않도록 수정', "'봇이지 뭐~' 획득 후 합체 전까지 종족별 판매는 전설 미만만 판매"]],
   ['1.1.3', ['메인 화면에 기록 추가 (최고 기록, 최근 10게임)', '게임 결과에 종족별 강화 레벨 표시', '증강 선택 창을 접은 상태에서 확률표 확인 가능', '스포트라이트 표시 개선 (캐릭터 위, 아래 칸 큰 캐릭터 뒤)', '리츠키 크기 소폭 감소', '메인 화면에 업데이트 내역 추가', '업데이트 적용 후 완료 텍스트 표시']],
   ['1.1.2', ['일시정지 버튼과 배속 버튼 분리', '유닛을 끌어서 놓으면 선택 해제']],

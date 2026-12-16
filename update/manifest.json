@@ -1,10 +1,10 @@
 {
- "build": 6,
- "version": "1.1.4",
+ "build": 7,
+ "version": "1.1.5",
  "minApk": 2,
  "apk": {
-  "code": 3,
-  "name": "1.1.1",
+  "code": 4,
+  "name": "1.1.5",
   "url": "https://github.com/inittt/tkfm-defense/releases/latest"
  },
  "files": {
@@ -113,8 +113,8 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "e43f12c4f4f24e11edbecfc9bdef0a65cb858cbfb038f9666b282d6911a35eda",
-   "size": 246580
+   "sha256": "60080de00446f13dc638279e597c2f9825431b188b71a5c4dcf79b804d774b73",
+   "size": 247360
   }
  }
 }

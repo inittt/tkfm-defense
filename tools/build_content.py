@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""텐카푸마 디펜스: 파일 하나짜리 게임(web/index.html)을 앱·업데이트용으로 나눈다.
+"""텐카푸마 Defense: 파일 하나짜리 게임(web/index.html)을 앱·업데이트용으로 나눈다.
 
   python3 tools/build_content.py              # dist/content 만들기
   python3 tools/build_content.py --publish    # + update/ 폴더(서버가 읽는 곳)에 반영

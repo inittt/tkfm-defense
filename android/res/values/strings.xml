@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 앱 이름 (폰 언어에 맞춰 자동 선택, 없는 언어는 values의 영어) -->
+<resources>
+    <string name="app_name">TKFM Defense</string>
+</resources>

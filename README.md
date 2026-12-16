@@ -1,4 +1,4 @@
-# 텐카푸마 디펜스 (TKFM Defense)
+# 텐카푸마 Defense (TKFM Defense)
 
 텐카푸마 캐릭터로 즐기는 **비공식 팬메이드** 랜덤 디펜스 게임입니다.
 *Unofficial fan-made random defense game featuring TenkafuMA characters.*
