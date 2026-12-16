@@ -85,9 +85,10 @@ function spriteOutline(sp, color) {
   o.globalCompositeOperation = 'destination-out'; o.drawImage(sp.sheet, 0, 0); // 몸 안쪽은 비우고 바깥 선만
   return (sp.outline[color] = out);
 }
+const SPR_SIZE = { '리츠키': 0.94 }; // 캐릭터별 크기 보정 (발 위치 기준)
 function drawSprite(n, fi, fx, fy, face, flip, glow) {
   const sp = SPR[n]; if (!sp || !sp.ready) return false;
-  const k = face / sp.ffw, P = SPR_PAD;
+  const k = face * (SPR_SIZE[n] || 1) / sp.ffw, P = SPR_PAD;
   ctx.save(); ctx.translate(fx, fy); if (flip) ctx.scale(-1, 1);
   if (glow) { // 은은한 레어도 색 외곽선
     const a = ctx.globalAlpha; ctx.globalAlpha = a * 0.7;
@@ -197,6 +198,8 @@ const store = {
 };
 // 앱이 업데이트를 확인하면 알려줌: { type: 'content' | 'apk', version, url, urlCn }
 let appUpdate = null;
+let updatedMsg = 0, updatedTo = null; // '업데이트 완료' 표시 (새 버전 적용하기로 다시 열린 직후 2초)
+try { updatedTo = store.get('updatedTo', null); if (updatedTo) { store.set('updatedTo', null); updatedMsg = 2; } } catch (_) {}
 window.__tkfmNative = msg => {
   try {
     const m = typeof msg === 'string' ? JSON.parse(msg) : msg;
@@ -362,6 +365,29 @@ const I18N = {
   '필드 가득': ['Field full', '満員', '场地已满', '場地已滿'],
   '강화': ['Upgrade', '強化', '强化', '強化'],
   '종족 공격력 ↑': ['Race ATK ↑', '種族攻撃力↑', '种族攻击力↑', '種族攻擊力↑'],
+  '업데이트 내역': ['Patch Notes', 'アップデート履歴', '更新记录', '更新記錄'],
+  '현재 버전': ['Current', '現在のバージョン', '当前版本', '目前版本'],
+  '업데이트 완료': ['Update complete', 'アップデート完了', '更新完成', '更新完成'],
+  '메인 화면에 기록 추가 (최고 기록, 최근 10게임)': ['Added Records to the main screen (best run, last 10 games)', 'メイン画面に記録を追加（最高記録・最近10ゲーム）', '主界面新增记录（最佳记录、最近10局）', '主畫面新增記錄（最佳記錄、最近10局）'],
+  '게임 결과에 종족별 강화 레벨 표시': ['Game results now show upgrade level per race', 'ゲーム結果に種族別の強化レベルを表示', '游戏结果显示各种族强化等级', '遊戲結果顯示各種族強化等級'],
+  '증강 선택 창을 접은 상태에서 확률표 확인 가능': ['Odds viewable while augment selection is collapsed', '増強選択を畳んだ状態で確率表を確認可能', '收起增强选择时可查看概率表', '收起增強選擇時可查看機率表'],
+  '스포트라이트 표시 개선 (캐릭터 위, 아래 칸 큰 캐릭터 뒤)': ['Improved Spotlight layering (over the character, behind tall characters below)', 'スポットライトの表示を改善（キャラの上、下のマスの大きいキャラの後ろ）', '优化聚光灯显示（位于角色上方、下方高个角色后方）', '優化聚光燈顯示（位於角色上方、下方高個角色後方）'],
+  '리츠키 크기 소폭 감소': ['Ritsuki slightly smaller', '凛月のサイズを少し縮小', '凛月尺寸略微缩小', '凜月尺寸略微縮小'],
+  '메인 화면에 업데이트 내역 추가': ['Added patch notes to the main screen', 'メイン画面にアップデート履歴を追加', '主界面新增更新记录', '主畫面新增更新記錄'],
+  '업데이트 적용 후 완료 텍스트 표시': ['Shows a completion message after applying an update', 'アップデート適用後に完了テキストを表示', '应用更新后显示完成提示', '套用更新後顯示完成提示'],
+  '일시정지 버튼과 배속 버튼 분리': ['Pause and speed buttons separated', '一時停止ボタンと倍速ボタンを分離', '暂停按钮与倍速按钮分离', '暫停按鈕與倍速按鈕分離'],
+  '유닛을 끌어서 놓으면 선택 해제': ['Dropping a dragged unit deselects it', 'ユニットをドラッグして離すと選択解除', '拖动单位松开后取消选择', '拖動單位放開後取消選擇'],
+  '앱 아이콘 변경': ['New app icon', 'アプリアイコン変更', '更换应用图标', '更換應用程式圖示'],
+  '카메라에 가려지지 않도록 인게임 상단 여백 추가': ['Added top margin in game so the camera no longer covers the HUD', 'カメラに隠れないよう、ゲーム画面上部に余白を追加', '为避免被摄像头遮挡，游戏画面顶部增加留白', '為避免被相機遮擋，遊戲畫面頂部增加留白'],
+  '새 버전 자동 업데이트 지원': ['Automatic updates for new versions', '新バージョンの自動アップデートに対応', '支持新版本自动更新', '支援新版本自動更新'],
+  '인게임에 확률표·보유 증강 버튼 추가': ['Added Odds and My augments buttons in game', 'ゲーム画面に確率表・所持増強ボタンを追加', '游戏画面新增概率表和已有增强按钮', '遊戲畫面新增機率表和已有增強按鈕'],
+  '메인 화면에 버전 표시': ['Version shown on the main screen', 'メイン画面にバージョンを表示', '主界面显示版本号', '主畫面顯示版本號'],
+  '기록': ['Records', '記録', '记录', '記錄'],
+  '최고 기록': ['Best run', '最高記録', '最佳记录', '最佳記錄'],
+  '최근 게임': ['Recent games', '最近のゲーム', '最近游戏', '最近遊戲'],
+  '아직 기록이 없습니다': ['No records yet', 'まだ記録がありません', '暂无记录', '尚無記錄'],
+  '강화 레벨': ['Upgrade level', '強化レベル', '强化等级', '強化等級'],
+  '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
   '종족별 판매': ['Sell by race', '種族別売却', '按种族出售', '按種族出售'],
@@ -836,15 +862,16 @@ let settingsOpen = false, upgradeOpen = false, probOpen = false, sellOpen = fals
 let G = null;
 function newGame() {
   probOpen = false; sellOpen = false; upgradeOpen = false; augListOpen = false;
-  G = {
+  G = makeG();
+  startRound(1);
+}
+function makeG() { return {
     round: 0, roundT: 0, spawnLeft: 0, spawnT: 0, boss: null,
     coins: START_COINS, tickets: 0, upg: [0, 0, 0], speed: store.get('defSpeed', 1), paused: false,
     grid: new Array(25).fill(null), monsters: [], effects: [], fields: [], shots: [], zones: [], pendingRewards: [], doors: [],
     selected: -1, toast: null, banner: null, kills: 0, time: 0, overReason: '',
     augs: [], augPending: 0, augOffer: null, augReroll: 1, spot: -1, robotDone: false, revived: false, judgeT: 0,
-  };
-  startRound(1);
-}
+  }; }
 // ===== 밸런스 수치 (여기서 조정) =====
 const BAL = {
   roundTime: 30, bossTime: 50,          // 라운드 시간(초), 보스 제한 시간
@@ -2175,6 +2202,17 @@ function layout() {
   UPG_PANEL[1] = Math.max(GY + CELL * 5 + 4, bottom - 168);
   fieldLayer = null;
 }
+function drawSpotlight() { // 스포트라이트 원뿔: 그 칸 캐릭터 위, 겹친 수·아래 칸 캐릭터 아래
+  const [sx, sy] = cellCenter(G.spot), pl = 0.5 + 0.5 * Math.sin(performance.now() / 500);
+  const ax = sx, ay = sy - CELL * 1.6, bw = CELL * 0.48, by = sy + CELL * 0.36;
+  ctx.save();
+  const g = ctx.createLinearGradient(0, ay, 0, by);
+  g.addColorStop(0, 'rgba(254,249,195,0.05)'); g.addColorStop(1, `rgba(254,240,138,${0.28 + pl * 0.08})`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ax - 6, ay); ctx.lineTo(ax + 6, ay); ctx.lineTo(sx + bw, by); ctx.ellipse(sx, by, bw, 10, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(ax - 6, ay); ctx.lineTo(sx - bw, by); ctx.moveTo(ax + 6, ay); ctx.lineTo(sx + bw, by); ctx.stroke(); // 양쪽 흰 테두리
+  ctx.fillStyle = `rgba(254,249,195,${0.3 + pl * 0.1})`; ctx.beginPath(); ctx.ellipse(sx, by, bw, 10, 0, 0, 7); ctx.fill();
+  ctx.restore();
+}
 function drawSellBtn() {
   // 판매 버튼
   if (G.selected >= 0 && G.grid[G.selected] && !(drag && drag.active)) {
@@ -2238,22 +2276,14 @@ function drawField() {
   if (bossSel()) { const m = G.selBoss, t = performance.now() / 1000; // 선택한 보스 표시
     ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = '#fde047'; ctx.setLineDash([10, 7]); ctx.lineDashOffset = -t * 30;
     ctx.beginPath(); ctx.arc(m.x, m.y, m.r + 12, 0, 7); ctx.stroke(); ctx.restore(); }
-  if (hasAug('spot') && G.spot >= 0) { // 스포트라이트: 칸 위로 반투명 원뿔 (겹친 수 표시를 가리지 않게 캐릭터보다 먼저)
-    const [sx, sy] = cellCenter(G.spot), pl = 0.5 + 0.5 * Math.sin(performance.now() / 500);
-    const ax = sx, ay = sy - CELL * 1.6, bw = CELL * 0.48, by = sy + CELL * 0.36;
-    ctx.save();
-    const g = ctx.createLinearGradient(0, ay, 0, by);
-    g.addColorStop(0, 'rgba(254,249,195,0.05)'); g.addColorStop(1, `rgba(254,240,138,${0.28 + pl * 0.08})`);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ax - 6, ay); ctx.lineTo(ax + 6, ay); ctx.lineTo(sx + bw, by); ctx.ellipse(sx, by, bw, 10, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(ax - 6, ay); ctx.lineTo(sx - bw, by); ctx.moveTo(ax + 6, ay); ctx.lineTo(sx + bw, by); ctx.stroke(); // 양쪽 흰 테두리
-    ctx.fillStyle = `rgba(254,249,195,${0.3 + pl * 0.1})`; ctx.beginPath(); ctx.ellipse(sx, by, bw, 10, 0, 0, 7); ctx.fill();
-    ctx.restore();
-  }
   for (let i = 0; i < 25; i++) for (const pass of ['char', 'ui']) { // 칸을 먼저 다 그린 뒤 위 칸부터 캐릭터·겹친 수 (아래 캐릭터가 위 칸 표시에 가려지지 않게)
     const u = G.grid[i]; if (!u) continue;
     const [cx, cy] = cellCenter(i);
     drawUnit(i, u, cx, cy, drag && drag.active && drag.from === i ? 0.35 : 1, pass);
+    if (pass === 'char' && i === G.spot && hasAug('spot')) { drawSpotlight(); // 원뿔이 걸치는 바로 위 칸의 겹친 수는 다시 위에
+      const up = i - 5; if (up >= 0 && G.grid[up]) { const [ux, uy] = cellCenter(up); drawUnit(up, G.grid[up], ux, uy, drag && drag.active && drag.from === up ? 0.35 : 1, 'ui'); } }
   }
+  if (hasAug('spot') && G.spot >= 0 && !G.grid[G.spot]) drawSpotlight(); // 빈 칸
   // 선택 칸 사거리
   if (G.selected >= 0 && G.grid[G.selected] && !G.grid[G.selected].tool) {
     const u = G.grid[G.selected], [cx, cy] = cellCenter(G.selected);
@@ -2386,7 +2416,8 @@ function drawOver() {
   button(OVER.retry, '다시하기', { size: 30, c1: '#2563eb', c2: '#1e3a8a' });
   button(OVER.main, '메인으로', { size: 30, c1: '#4b4f7a', c2: '#2a2c4a' });
 }
-function drawResult() { // 게임 결과: 필드 모습 · 선택한 증강 · 처치 수 · 도달 라운드
+function drawResult(r) { // 게임 결과: 필드 모습 · 선택한 증강 · 처치 수 · 도달 라운드 · 종족별 강화 (r: 저장한 기록, 없으면 지금 게임)
+  const rec = r || { round: G.round, kills: G.kills, augs: G.augs, upg: G.upg, snap: G.snap };
   drawPanel(RES.panel, '#a78bfa');
   text('게임 결과', 360, 98, 40, '#fff', 'center', 900, 5);
   const box = (x, lab, val, col) => {
@@ -2394,20 +2425,28 @@ function drawResult() { // 게임 결과: 필드 모습 · 선택한 증강 · �
     text(lab, x + 150, 162, 18, '#94a3b8', 'center', 700);
     text(val, x + 150, 201, 32, col, 'center', 900, 4);
   };
-  box(46, '도달 라운드', `ROUND ${G.round}`, '#fde68a');
-  box(374, '처치 마리수', `${G.kills.toLocaleString()}마리`, '#fca5a5');
+  box(46, '도달 라운드', `ROUND ${rec.round}`, '#fde68a');
+  box(374, '처치 마리수', `${rec.kills.toLocaleString()}마리`, '#fca5a5');
+  if (r) text(fmtDate(r.t), 360, 236, 16, '#94a3b8', 'center', 700);
   // 필드 모습 (게임 오버 순간)
-  const fs = 540, fx = 360 - fs / 2, fy = 250;
+  const fs = 500, fx = 360 - fs / 2, fy = 252;
   ctx.fillStyle = '#0d0c1c'; rr(fx - 4, fy - 4, fs + 8, fs + 8, 22); ctx.fill();
-  if (G.snap) { ctx.save(); ctx.beginPath(); ctx.roundRect(fx, fy, fs, fs, 18); ctx.clip(); ctx.drawImage(G.snap, fx, fy, fs, fs); ctx.restore(); }
+  if (rec.snap) { ctx.save(); ctx.beginPath(); ctx.roundRect(fx, fy, fs, fs, 18); ctx.clip(); ctx.drawImage(rec.snap, fx, fy, fs, fs); ctx.restore(); }
+  else if (rec.grid) drawRecordField(rec, fx, fy, fs);
   else text('필드 이미지를 불러오지 못했습니다', 360, fy + fs / 2, 20, '#94a3b8', 'center', 700);
+  // 종족별 강화 레벨
+  const uy = fy + fs + 14, upg = rec.upg || [0, 0, 0];
+  text('강화 레벨', 46, uy + 21, 20, '#94a3b8', 'left', 900, 3, 130);
+  for (let q = 0; q < 3; q++) { const R = RACES[q], bx = 186 + q * 166;
+    ctx.fillStyle = R.cell; rr(bx, uy, 154, 42, 21); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = R.line || R.edge; rr(bx, uy, 154, 42, 21); ctx.stroke();
+    text(`${R.n}  Lv.${upg[q]}`, bx + 77, uy + 22, 20, R.text, 'center', 900, 0, 140); }
   // 선택한 증강
-  const ay = fy + fs + 26;
-  text(`선택한 증강 (${G.augs.length})`, 46, ay + 12, 22, '#c4b5fd', 'left', 900, 3);
-  if (!G.augs.length) text('선택한 증강이 없습니다', 360, ay + 70, 20, '#94a3b8', 'center', 700);
+  const ay = uy + 58, augs = rec.augs || [];
+  text(`선택한 증강 (${augs.length})`, 46, ay + 12, 22, '#c4b5fd', 'left', 900, 3);
+  if (!augs.length) text('선택한 증강이 없습니다', 360, ay + 70, 20, '#94a3b8', 'center', 700);
   { let y = ay + 32; // 증강은 최대 3개: 효과까지 전부, 길면 다음 줄로
-  G.augs.forEach(id => {
-    const a = AUG_BY[id], T = AUG_TIER[a.t], x = 46, w = 628;
+  augs.forEach(id => {
+    const a = AUG_BY[id]; if (!a) return; const T = AUG_TIER[a.t], x = 46, w = 628;
     const lines = wrapLines(a.d, w - 28, 15, 600), rh = 42 + lines.length * 19;
     if (y + rh > RES.close[1] - 8) return;
     ctx.fillStyle = 'rgba(255,255,255,0.06)'; rr(x, y, w, rh, 10); ctx.fill();
@@ -2425,10 +2464,11 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.2'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 4;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.3'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 5;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
-const T_GEAR = [632, 40, 64, 56], T_CODEX = [190, 1036, 100, 64], T_INV = [310, 1036, 100, 64], T_ACH = [430, 1036, 100, 64]; // 190~530 = 게임 시작 버튼 폭
+const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
+const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
 function titleToast(msg, color) { titleMsg = { msg, color: color || '#fff', t: 1.8 }; }
 // 로비 설정
 const TSET = { panel: [90, 300, 540, 760], close: [560, 316, 56, 56], spd: [[160, 760, 120, 70], [300, 760, 120, 70], [440, 760, 120, 70]], dmg: [400, 862, 170, 54] };
@@ -2518,6 +2558,101 @@ function drawCodex() {
 const ACH = { panel: [24, 110, 672, 1060], close: [628, 124, 56, 56] };
 function achRow(k) { return [44, 196 + k * 96, 632, 88]; }
 function achBtn(k) { const [x, y, w, h] = achRow(k); return [x + w - 132, y + 18, 118, 52]; }
+// ---- 기록: 게임 오버 때 결과를 저장 (최고 기록 1개 + 최근 10게임) ----
+// 필드는 그림 대신 칸 정보만 저장해 두고 볼 때 다시 그림 (용량 작음)
+function makeRecord() {
+  const grid = G.grid.map(u => { if (!u) return null; const o = {}; for (const k in u) { const v = u[k]; if (v === null || typeof v !== 'object') o[k] = v; } o.pop = 0; o.atk = 0; return o; });
+  return { t: Date.now(), round: G.round, kills: G.kills, augs: G.augs.slice(), upg: G.upg.slice(), spot: G.spot, grid };
+}
+function loadRecords() { const r = store.get('records', []); return Array.isArray(r) ? r : []; }
+function saveRecord() {
+  try {
+    const rec = makeRecord(); G.rec = rec;
+    const list = loadRecords(); list.unshift(rec); store.set('records', list.slice(0, 10));
+    const b = store.get('bestRec', null);
+    if (!b || rec.round > b.round || (rec.round === b.round && rec.kills > b.kills)) store.set('bestRec', rec);
+  } catch (_) {}
+}
+function recordG(rec) { // 저장한 기록으로 그리기용 G 만들기
+  const g = makeG(); g.round = rec.round; g.kills = rec.kills; g.augs = rec.augs || []; g.upg = rec.upg || [0, 0, 0]; g.spot = rec.spot != null ? rec.spot : -1;
+  g.grid = (rec.grid || []).map(u => u ? Object.assign({ cd: 9, hits: 0, skT: 9, pop: 0, atk: 0, face: -1 }, u) : null);
+  while (g.grid.length < 25) g.grid.push(null);
+  return g;
+}
+const REC_G = new WeakMap(); // 기록별 그리기용 G (저장 데이터에는 안 들어감)
+function drawRecordField(rec, x, y, size) { // 저장한 필드를 (x, y) 정사각형 안에 그림
+  const real = G; let g = REC_G.get(rec); if (!g) { g = recordG(rec); REC_G.set(rec, g); } G = g;
+  try {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, size, size, 18); ctx.clip();
+    ctx.translate(x, y); ctx.scale(size / FW, size / FW); ctx.translate(-FX, -FY);
+    const th = curTheme(); ctx.fillStyle = th.backdrop || '#07070f'; ctx.fillRect(FX, FY, FW, FW);
+    drawField(); ctx.restore();
+  } catch (_) { ctx.restore(); } finally { G = real; }
+}
+function fmtDate(t) { const d = new Date(t), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+const RECS = { panel: [24, 110, 672, 1060], close: [628, 124, 56, 56] };
+let recView = null; // 기록 화면에서 연 게임 결과
+function recRow(k) { return [48, 380 + k * 78, 624, 70]; }
+const REC_BEST = [48, 222, 624, 92];
+function drawRecRow(b, rec, hi) {
+  const [x, y, w, h] = b, dn = pressed === b ? 3 : 0;
+  ctx.fillStyle = hi ? 'rgba(250,204,21,0.12)' : 'rgba(255,255,255,0.06)'; rr(x, y + dn, w, h, 12); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = hi ? '#facc15' : 'rgba(148,163,184,0.35)'; rr(x, y + dn, w, h, 12); ctx.stroke();
+  text(`ROUND ${rec.round}`, x + 20, y + dn + h / 2, hi ? 32 : 26, hi ? '#fde68a' : '#fff', 'left', 900, 3);
+  text(`처치 ${rec.kills.toLocaleString()}마리`, x + 230, y + dn + h / 2, 19, '#fca5a5', 'left', 700, 0, 170);
+  text(fmtDate(rec.t), x + w - 44, y + dn + h / 2, 17, '#94a3b8', 'right', 700, 0, 190);
+  text('›', x + w - 18, y + dn + h / 2 - 2, 30, '#94a3b8', 'center', 900);
+}
+function drawRecords() {
+  if (recView) { drawResult(recView); return; }
+  drawPanel(RECS.panel, '#38bdf8');
+  text('기록', 360, 156, 40, '#fff', 'center', 900, 5);
+  button(RECS.close, '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
+  const bestR = store.get('bestRec', null), list = loadRecords();
+  text('최고 기록', 52, 204, 22, '#fde68a', 'left', 900, 3);
+  if (bestR) drawRecRow(REC_BEST, bestR, true); else text('아직 기록이 없습니다', 360, 268, 20, '#94a3b8', 'center', 700);
+  text('최근 게임', 52, 362, 22, '#7dd3fc', 'left', 900, 3);
+  if (!list.length) text('아직 기록이 없습니다', 360, 420, 20, '#94a3b8', 'center', 700);
+  list.forEach((rec, k) => drawRecRow(recRow(k), rec, false));
+}
+// 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
+const CHANGELOG = [
+  ['1.1.3', ['메인 화면에 기록 추가 (최고 기록, 최근 10게임)', '게임 결과에 종족별 강화 레벨 표시', '증강 선택 창을 접은 상태에서 확률표 확인 가능', '스포트라이트 표시 개선 (캐릭터 위, 아래 칸 큰 캐릭터 뒤)', '리츠키 크기 소폭 감소', '메인 화면에 업데이트 내역 추가', '업데이트 적용 후 완료 텍스트 표시']],
+  ['1.1.2', ['일시정지 버튼과 배속 버튼 분리', '유닛을 끌어서 놓으면 선택 해제']],
+  ['1.1.1', ['앱 아이콘 변경', '카메라에 가려지지 않도록 인게임 상단 여백 추가']],
+  ['1.1.0', ['새 버전 자동 업데이트 지원', '인게임에 확률표·보유 증강 버튼 추가', '메인 화면에 버전 표시']],
+  ['1.0.0', ['첫 출시']],
+];
+const NOTES = { panel: [24, 110, 672, 1060], close: [628, 124, 56, 56] };
+let notesScroll = 0, notesMax = 0, notesDrag = null;
+function drawNotes() {
+  const [px, py, pw, ph] = NOTES.panel;
+  drawPanel(NOTES.panel, '#22d3ee');
+  text('업데이트 내역', 360, 156, 40, '#fff', 'center', 900, 5);
+  button(NOTES.close, '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
+  const top = 200, bottom = py + ph - 24;
+  ctx.save(); ctx.beginPath(); ctx.rect(px + 8, top, pw - 16, bottom - top); ctx.clip();
+  let y = top + 16 - notesScroll;
+  CHANGELOG.forEach(([v, items], k) => {
+    ctx.fillStyle = k === 0 ? 'rgba(34,211,238,0.14)' : 'rgba(255,255,255,0.05)'; rr(px + 24, y, pw - 48, 48, 12); ctx.fill();
+    text(`v${v}`, px + 44, y + 25, 26, k === 0 ? '#67e8f9' : '#e5e7eb', 'left', 900, 3);
+    if (v === GAME_VERSION) text('현재 버전', px + pw - 44, y + 25, 18, '#67e8f9', 'right', 800, 2, 200);
+    y += 64;
+    for (const it of items) {
+      const lines = wrapLines(it, pw - 120, 22, 700);
+      text('•', px + 48, y + 14, 22, '#94a3b8', 'left', 900);
+      lines.forEach((ln, q) => text(ln, px + 72, y + 14 + q * 32, 22, '#e5e7eb', 'left', 700, 0));
+      y += lines.length * 32 + 10;
+    }
+    y += 22;
+  });
+  ctx.restore();
+  notesMax = Math.max(0, y + notesScroll - bottom + 8);
+  if (notesMax > 0) { // 스크롤 막대
+    const th = (bottom - top) * (bottom - top) / (bottom - top + notesMax), ty = top + (bottom - top - th) * (notesScroll / notesMax);
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; rr(px + pw - 16, ty, 6, th, 3); ctx.fill();
+  }
+}
 function drawAchievements() {
   drawPanel(ACH.panel, '#f59e0b');
   text('업적', 360, 156, 40, '#fff', 'center', 900, 5);
@@ -2617,7 +2752,7 @@ function drawTitleIconBtn(b, kind) { // 글자 없이 아이콘만
   const rad = Math.min(20, h * 0.3);
   ctx.fillStyle = 'rgba(0,0,0,0.45)'; rr(x, y + 5, w, h, rad); ctx.fill();
   ctx.fillStyle = '#2b2d55'; rr(x, y + dy, w, h, rad); ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = kind === 'book' ? '#facc15' : kind === 'trophy' ? '#f59e0b' : '#22d3ee'; rr(x, y + dy, w, h, rad); ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = kind === 'book' ? '#facc15' : kind === 'trophy' ? '#f59e0b' : kind === 'quill' ? '#38bdf8' : '#22d3ee'; rr(x, y + dy, w, h, rad); ctx.stroke();
   const cx = x + w / 2, cy = y + h / 2 + dy, k = Math.min(1, h / 104);
   ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); // 버튼 크기에 맞춰 아이콘 축소
   const C = '#e2e8f0', BG = '#2b2d55'; // 단색 아이콘 (세부는 버튼 바탕색으로 파냄)
@@ -2635,6 +2770,14 @@ function drawTitleIconBtn(b, kind) { // 글자 없이 아이콘만
     ctx.fillStyle = BG; ctx.beginPath(); // 별 모양 파냄
     for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 3.2 : 7.5; ctx.lineTo(cx + Math.cos(a) * r, cy - 13 + Math.sin(a) * r); }
     ctx.closePath(); ctx.fill();
+  } else if (kind === 'quill') { // 깃펜
+    ctx.save(); ctx.translate(cx + 2, cy - 2); ctx.rotate(Math.PI / 4); ctx.fillStyle = C;
+    ctx.beginPath(); ctx.moveTo(0, -34); ctx.bezierCurveTo(17, -24, 15, 4, 4, 16); ctx.lineTo(-4, 16); ctx.bezierCurveTo(-15, 4, -17, -24, 0, -34); ctx.fill(); // 깃털
+    ctx.fillStyle = BG; ctx.fillRect(-1.5, -26, 3, 40); // 깃대
+    for (const [yy, s] of [[-14, 1], [-4, -1], [4, 1]]) { ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(s * 14, yy - 6); ctx.lineTo(s * 14, yy - 2); ctx.closePath(); ctx.fill(); } // 깃털 결
+    ctx.fillStyle = C; ctx.beginPath(); ctx.moveTo(-3, 16); ctx.lineTo(3, 16); ctx.lineTo(0, 30); ctx.closePath(); ctx.fill(); // 펜촉
+    ctx.restore();
+    ctx.fillStyle = C; rr(cx - 26, cy + 26, 30, 4, 2); ctx.fill(); // 쓰는 선
   } else { // 보물 상자
     ctx.fillStyle = C; rr(cx - 26, cy - 4, 52, 28, 4); ctx.fill();
     ctx.beginPath(); ctx.moveTo(cx - 26, cy - 8); ctx.lineTo(cx - 26, cy - 14); ctx.quadraticCurveTo(cx, cy - 34, cx + 26, cy - 14); ctx.lineTo(cx + 26, cy - 8); ctx.closePath(); ctx.fill();
@@ -2642,6 +2785,16 @@ function drawTitleIconBtn(b, kind) { // 글자 없이 아이콘만
     ctx.fillStyle = C; ctx.fillRect(cx - 2, cy - 6, 4, 6);
   }
   ctx.restore();
+}
+function drawTitleBell(b) { // 업데이트 내역: 종 (설정 버튼과 같은 모양)
+  const [x, y, w, h] = b, dy = pressed === b ? 4 : 0, cx = x + w / 2, cy = y + h / 2 + dy;
+  ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(x, y, w, h, 18); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#22d3ee'; rr(x, y + dy, w, h, 18); ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.beginPath(); ctx.moveTo(cx - 15, cy + 9); ctx.quadraticCurveTo(cx - 12, cy + 3, cx - 12, cy - 4); ctx.bezierCurveTo(cx - 12, cy - 21, cx + 12, cy - 21, cx + 12, cy - 4); ctx.quadraticCurveTo(cx + 12, cy + 3, cx + 15, cy + 9); ctx.closePath(); ctx.fill(); // 종
+  rr(cx - 17, cy + 8, 34, 5, 2.5); ctx.fill(); // 테두리
+  ctx.beginPath(); ctx.arc(cx, cy + 16, 4.5, 0, 7); ctx.fill(); // 추
+  ctx.beginPath(); ctx.arc(cx, cy - 19, 3, 0, 7); ctx.fill(); // 고리
 }
 function drawTitleGear(b) {
   const [x, y, w, h] = b, dy = pressed === b ? 4 : 0, cx = x + w / 2, cy = y + h / 2 + dy;
@@ -2663,7 +2816,7 @@ function drawTitle(dt) {
   }
   { // 누적 젬 (로비 상단)
     ctx.font = `900 28px ${FONTS}`;
-    const label = fmtGems(gems), w = Math.max(150, ctx.measureText(label).width + 86), x = 632 - 12 - w, y = 40 - DY / 2; // 설정 버튼 왼쪽
+    const label = fmtGems(gems), w = Math.max(150, ctx.measureText(label).width + 86), x = 556 - 12 - w, y = 40 - DY / 2; // 종(업데이트 내역) 버튼 왼쪽
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(x, y, w, 56, 28); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#22d3ee'; rr(x, y, w, 56, 28); ctx.stroke();
     drawGem(x + 34, y + 28, 17); text(label, x + 62, y + 29, 28, '#cffafe', 'left', 900, 4);
@@ -2678,11 +2831,18 @@ function drawTitle(dt) {
   button(TITLE_START, '게임 시작', { size: 44, c1: '#f59e0b', c2: '#b45309', border: '#fde68a' });
   ctx.restore();
   if (best > 0) text(`최고 기록  ROUND ${best}`, 360, 864, 24, '#ffffff', 'center', 800, 5);
-  drawTitleIconBtn(T_CODEX, 'book'); drawTitleIconBtn(T_INV, 'chest'); drawTitleIconBtn(T_ACH, 'trophy');
+  drawTitleIconBtn(T_CODEX, 'book'); drawTitleIconBtn(T_INV, 'chest'); drawTitleIconBtn(T_ACH, 'trophy'); drawTitleIconBtn(T_REC, 'quill');
   if (anyAchReady()) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(T_ACH[0] + T_ACH[2] - 6, T_ACH[1] + 6, 10, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); } // 받을 보상 있음
   T_GEAR[1] = 40 - DY / 2; drawTitleGear(T_GEAR);
   text(`v${GAME_VERSION}`, 28, T_GEAR[1] + T_GEAR[3] / 2, 20, 'rgba(203,213,225,0.75)', 'left', 700, 3); // 버전 (좌상단, 톱니바퀴와 같은 높이)
+  T_NOTES[1] = T_GEAR[1]; drawTitleBell(T_NOTES);
+  if (store.get('notesSeen', '') !== GAME_VERSION) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(T_NOTES[0] + T_NOTES[2] - 6, T_NOTES[1] + 6, 9, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); } // 새 업데이트 내역
   text('비공식 팬메이드 랜덤 디펜스 게임', 360, 1220, 18, '#64748b', 'center', 500);
+  if (updatedMsg > 0 && updatedTo === GAME_VERSION && !appUpdate) { // 새 버전 적용 직후: 버튼 자리에 2초 동안 글자만
+    updatedMsg -= dt; ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, updatedMsg / 0.4));
+    if (!titlePanel) text('업데이트 완료', T_UPDATE[0] + T_UPDATE[2] / 2, T_UPDATE[1] + T_UPDATE[3] / 2, 32, '#86efac', 'center', 900, 6);
+    ctx.restore();
+  }
   if (appUpdate && !titlePanel) { // 업데이트 안내 (앱에서만)
     const apk = appUpdate.type === 'apk', glow = 0.6 + 0.4 * Math.sin(t * 3);
     button(T_UPDATE, apk ? `새 앱 버전 ${appUpdate.version} 받기` : `새 버전 ${appUpdate.version} 적용하기`,
@@ -2692,6 +2852,8 @@ function drawTitle(dt) {
   else if (titlePanel === 'codex') drawCodex();
   else if (titlePanel === 'inv') drawInventory();
   else if (titlePanel === 'ach') drawAchievements();
+  else if (titlePanel === 'notes') drawNotes();
+  else if (titlePanel === 'rec') drawRecords();
   if (wallView) { // 배경 전체화면 보기 (아무 데나 누르면 닫힘)
     ctx.fillStyle = '#000'; ctx.fillRect(0, -DY / 2, W, H);
     const im = WALL_IMG[wallView];
@@ -2737,6 +2899,14 @@ cv.addEventListener('pointerdown', e => {
       for (let r = 0; r < 3; r++) for (let q = 0; q < 7; q++) if (inRect(x, y, codexCard(r, q))) { pressed = codexCard(r, q); pressed.codex = { race: r, rar: q }; }
       return;
     }
+    if (titlePanel === 'rec') {
+      if (recView) { if (inRect(x, y, RES.close)) pressed = RES.close; return; }
+      if (inRect(x, y, RECS.close)) { pressed = RECS.close; return; }
+      const bestR = store.get('bestRec', null); if (bestR && inRect(x, y, REC_BEST)) { pressed = REC_BEST; pressed.rec = bestR; return; }
+      loadRecords().forEach((rec, k) => { if (inRect(x, y, recRow(k))) { pressed = recRow(k); pressed.rec = rec; } });
+      return;
+    }
+    if (titlePanel === 'notes') { if (inRect(x, y, NOTES.close)) pressed = NOTES.close; else notesDrag = { y, s: notesScroll }; return; }
     if (titlePanel === 'ach') { if (inRect(x, y, ACH.close)) { pressed = ACH.close; return; } visibleAchs().forEach((a, k) => { if (achReady(a) && inRect(x, y, achBtn(k))) { pressed = achBtn(k); pressed.ach = a; } }); return; }
     if (wallView) { wallView = 0; sfx('click'); return; }
     if (appUpdate && !titlePanel && inRect(x, y, T_UPDATE)) { pressed = T_UPDATE; return; }
@@ -2749,7 +2919,7 @@ cv.addEventListener('pointerdown', e => {
       (invTab === 'skin' ? skinList(skinChar.name) : SHOP[invTab]).forEach((it, k) => { if (inRect(x, y, invBtn(k))) { pressed = invBtn(k); pressed.inv = k; } });
       return;
     }
-    for (const b of [TITLE_START, T_GEAR, T_CODEX, T_INV, T_ACH]) if (inRect(x, y, b)) pressed = b;
+    for (const b of [TITLE_START, T_GEAR, T_CODEX, T_INV, T_ACH, T_REC, T_NOTES]) if (inRect(x, y, b)) pressed = b;
     return;
   }
   if (mode === 'over') { for (const b of G.resultOpen ? [RES.close] : [OVER.result, OVER.retry, OVER.main]) if (inRect(x, y, b)) pressed = b; return; }
@@ -2766,6 +2936,7 @@ cv.addEventListener('pointerdown', e => {
     if (G.augHide) { // 접은 상태: 유닛을 눌러 정보 보기, 보유 증강 버튼
       const fy = y + DY / 2;
       if (inRect(x, fy, AUG_BTN)) { pressed = AUG_BTN; return; }
+      if (inRect(x, fy, PROB_BTN)) { pressed = PROB_BTN; return; }
       const ci = cellAt(x, fy);
       G.selected = ci >= 0 && G.grid[ci] ? (G.selected === ci ? -1 : ci) : -1; upgradeOpen = false; sellOpen = false;
       return;
@@ -2794,6 +2965,7 @@ cv.addEventListener('pointermove', e => {
   const [x, y] = toLogical(e);
   if (hold) { hold.x = x; hold.y = y; }
   if (sliderDrag) { setSlider(sliderDrag, x); return; }
+  if (notesDrag) { notesScroll = Math.max(0, Math.min(notesMax, notesDrag.s - (y - notesDrag.y))); return; } // 업데이트 내역 끌어서 스크롤
   if (pressed === 'sell' && sellPress && Math.hypot(x - sellPress.sx, y - sellPress.sy) > 14) {
     // 판매 버튼에서 끌기 시작 → 버튼에 가려진 바로 아래 칸의 유닛을 옮기려는 것으로 판단
     const bi = sellPress.below; sellPress = null;
@@ -2807,6 +2979,7 @@ function endPointer(e, cancel) {
   let [x, y] = toLogical(e);
   if (mode !== 'play' || settingsOpen || probOpen || augListOpen || (G && G.augOffer)) y -= DY / 2;
   if (sliderDrag) { sliderDrag = null; sfx('click'); return; }
+  if (notesDrag) { notesDrag = null; return; }
   if (drag) {
     const d = drag; drag = null;
     if (d.active) G.selected = -1; // 끌어서 놓으면 선택(포커스) 해제
@@ -2842,13 +3015,13 @@ function endPointer(e, cancel) {
     else { toast(`판매할 ${RACES[sa].n} 유닛이 없습니다`, '#f87171'); sfx('deny'); }
     return;
   }
-  if (p === AUG_BTN && G && G.augOffer) y += DY / 2; // 접은 증강 창에서 누른 필드 버튼은 필드 좌표
+  if ((p === AUG_BTN || p === PROB_BTN) && G && G.augOffer) y += DY / 2; // 접은 증강 창에서 누른 필드 버튼은 필드 좌표
   if (!inRect(x, y, p)) return;
   if (p === T_UPDATE && appUpdate) { // 업데이트 안내 버튼
     sfx('click');
     try {
       if (appUpdate.type === 'apk') NATIVE.openUrl(LANG === 'sc' && appUpdate.urlCn ? appUpdate.urlCn : appUpdate.url);
-      else NATIVE.restart(); // 받아 둔 새 버전으로 다시 열기 (저장 데이터는 앱에 있어 그대로)
+      else { store.set('updatedTo', appUpdate.version); NATIVE.restart(); } // 받아 둔 새 버전으로 다시 열기 (저장 데이터는 앱에 있어 그대로) → 열린 뒤 '업데이트 완료' 표시
     } catch (_) {}
     return;
   }
@@ -2858,6 +3031,11 @@ function endPointer(e, cancel) {
   if (p === T_INV) { titlePanel = 'inv'; buyConfirm = null; skinChar = null; sfx('click'); return; }
   if (p === T_ACH) { titlePanel = 'ach'; sfx('click'); return; }
   if (p === ACH.close) { titlePanel = null; sfx('click'); return; }
+  if (p === T_NOTES) { titlePanel = 'notes'; notesScroll = 0; store.set('notesSeen', GAME_VERSION); sfx('click'); return; }
+  if (p === T_REC) { titlePanel = 'rec'; recView = null; sfx('click'); return; }
+  if (p === RECS.close) { titlePanel = null; sfx('click'); return; }
+  if (p.rec) { recView = p.rec; sfx('click'); return; }
+  if (p === NOTES.close) { titlePanel = null; sfx('click'); return; }
   if (p.ach) { claimAch(p.ach); return; }
   if (p === TSET.close || p === CDX.close || p === INV.close) { titlePanel = null; sfx('click'); return; }
   if (p.spd) { store.set('defSpeed', p.spd); sfx('click'); return; }
@@ -2865,7 +3043,7 @@ function endPointer(e, cancel) {
   if (p === CDX.back) { codexSel = null; sfx('click'); return; }
   if (p.inv !== undefined) { invAction(p.inv); return; }
   if (p === OVER.result) { G.resultOpen = true; sfx('click'); return; }
-  if (p === RES.close) { G.resultOpen = false; sfx('click'); return; }
+  if (p === RES.close) { if (mode === 'title') recView = null; else G.resultOpen = false; sfx('click'); return; }
   if (p === OVER.retry) { sfx('click'); newGame(); mode = 'play'; return; }
   if (p === OVER.main) { sfx('click'); mode = 'title'; return; }
   if (p === PROB_BTN) { probOpen = true; upgradeOpen = false; sfx('click'); return; }
@@ -3028,6 +3206,7 @@ function frame(now) {
       const k = dpr * scale, sx = Math.round(dpr * offX + FX * k), sy = Math.round(dpr * offY + FY * k), sw = Math.round(FW * k);
       const c = document.createElement('canvas'); c.width = sw; c.height = sw;
       try { c.getContext('2d').drawImage(cv, sx, sy, sw, sw, 0, 0, sw, sw); G.snap = c; } catch (_) { G.snap = null; }
+      saveRecord();
     }
     drawTopBar(); drawInfoBar(); drawAugBtn(); drawMiddle(); drawSellBtn(); drawBottom(); drawProbBtn();
     drawDoor();
