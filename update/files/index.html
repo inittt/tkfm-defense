@@ -188,7 +188,7 @@ if (NATIVE && nativeLoad('tkfm__migrated') === null) { // 처음 한 번: 기존
 // 이름: 't9_' + 해시 / 값: base64( 버전 1바이트 | 난수 4 | 서명 8 | 암호문 )
 // 서명에 항목 이름이 들어가서, 다른 항목의 값을 복사해 넣어도 걸러짐. 조작이 감지되면 그 항목만 처음 값으로.
 // (열쇠가 코드 안에 있으니 코드를 뜯어보면 풀 수 있음: 손쉬운 조작을 막는 수준)
-const SAVE_KEYS = ['bulkSel', 'gems', 'owned', 'equip', 'stats', 'achClaim', 'best', 'bestRec', 'records', 'lang', 'bgm', 'sfx', 'dmgNum', 'defSpeed', 'notesSeen', 'updatedTo'];
+const SAVE_KEYS = ['gems', 'owned', 'equip', 'stats', 'achClaim', 'best', 'bestRec', 'records', 'lang', 'bgm', 'sfx', 'dmgNum', 'defSpeed', 'notesSeen', 'updatedTo'];
 const SEC = 'tkfm·9f3c·나나·b71e·天下布魔·52d0';
 function h32(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 0x5bd1e995); h ^= h >>> 15; } h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; }
 function hb(bytes, seed) { let h = seed >>> 0; for (let i = 0; i < bytes.length; i++) { h = Math.imul(h ^ bytes[i], 0x5bd1e995); h ^= h >>> 15; } h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; }
@@ -243,7 +243,7 @@ const store = {
   },
 };
 // 처음 한 번: 예전 형식(그대로 보이는 값)을 모두 암호화 형식으로 옮기고 지움
-try { for (const k of SAVE_KEYS) store.get(k, undefined); } catch (_) {}
+try { for (const k of SAVE_KEYS) store.get(k, undefined); rawDel(encName('bulkSel')); } catch (_) {} // (1.1.7에서 잠깐 저장하던 판매 설정은 지움)
 // 앱이 업데이트를 확인하면 알려줌: { type: 'content' | 'apk', version, url, urlCn }
 let appUpdate = null;
 let updatedMsg = 0, updatedTo = null; // '업데이트 완료' 표시 (새 버전 적용하기로 다시 열린 직후 2초)
@@ -471,6 +471,8 @@ const I18N = {
   '실버 등급 유닛 전용 증강에 사거리 +1 추가': ['Added range +1 to Silver unit-specific augments', 'シルバー等級のユニット専用増強に射程+1を追加', '白银等级单位专属增强增加射程+1', '白銀等級單位專屬增強增加射程+1'],
   '시저의 머리·팔·다리 증강에 모든 유닛 사거리 +0.5 추가': ["Added all units range +0.5 to Caesar's Head, Arm and Leg augments", 'シーザーの頭・腕・脚の増強に全ユニット射程+0.5を追加', '凯撒的头·手臂·腿增强增加所有单位射程+0.5', '凱撒的頭·手臂·腿增強增加所有單位射程+0.5'],
   '기타 UI 수정': ['Other UI fixes', 'その他UIの修正', '其他界面修改', '其他介面修改'],
+  '종족별 판매 설정이 판마다 초기화되도록 수정': ['Sell-by-race settings now reset every game', '種族別売却設定がゲームごとにリセットされるよう修正', '按种族出售设置改为每局重置', '按種族出售設定改為每局重置'],
+  '메인 화면 상단 UI 위치 조정': ['Adjusted main screen top UI position', 'メイン画面上部のUI位置を調整', '调整主界面顶部UI位置', '調整主畫面頂部UI位置'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -950,7 +952,7 @@ let settingsOpen = false, upgradeOpen = false, probOpen = false, sellOpen = fals
 let G = null;
 function newGame() {
   probOpen = false; sellOpen = false; upgradeOpen = false; augListOpen = false;
-  G = makeG();
+  G = makeG(); bulkSel = Array(12).fill(true); // 판매 설정은 판마다 초기화
   startRound(1);
 }
 function makeG() { return {
@@ -1566,10 +1568,10 @@ const SKIN_CHARS = []; for (let q = 0; q < 7; q++) for (let r = 0; r < 3; r++) S
 function skinList(name) { return [{ id: 'skin_' + name + '_default', n: '기본' }]; } // 캐릭터별 스킨 (지금은 기본만)
 function equippedSkin(name) { return equip.skins[name] || 'skin_' + name + '_default'; }
 const WALL_IMG = {}; for (const k in (window.WALL_DATA || {})) { const im = new Image(); im.src = window.WALL_DATA[k]; WALL_IMG[k] = im; }
-function drawWall(k, x, y, w, h) { // 표지 이미지를 영역에 꽉 차게 (가운데 기준 잘라냄)
+function drawWall(k, x, y, w, h, shift) { // 표지 이미지를 영역에 꽉 차게 (가운데 기준 잘라냄, shift: 가로로 옮기기 · 남는 폭 안에서만)
   const im = WALL_IMG[k]; if (!im || !im.complete || !im.naturalWidth) return false;
   const sc = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * sc, dh = im.naturalHeight * sc;
-  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh); ctx.restore(); return true;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); const sx = Math.max(-(dw - w) / 2, Math.min((dw - w) / 2, shift || 0)); ctx.drawImage(im, x + (w - dw) / 2 + sx, y + (h - dh) / 2, dw, dh); ctx.restore(); return true;
 }
 function ownsItem(id) { return id.endsWith('_default') || owned.includes(id); }
 function curTheme() { return FIELD_THEMES[equip.field.replace('field_', '')] || FIELD_THEMES.default; }
@@ -1999,7 +2001,7 @@ function drawInfoBar() {
   text(`체력 ${monHp(G.round).toLocaleString()} · 방어 ${monArmor(G.round)}`, bx + bw - 16, y + 1, 18, '#fde68a', 'right', 700, 4);
 }
 // ---- 종족별 판매 대상: 종족(3) × 일반~전설(4) = 12칸, 켜진 것만 종족별 판매에 포함 (기기에 저장) ----
-let bulkSel = (() => { const v = store.get('bulkSel', null); return Array.isArray(v) && v.length === 12 ? v.map(Boolean) : Array(12).fill(true); })();
+let bulkSel = Array(12).fill(true); // 판마다 새로 시작 (newGame에서 초기화)
 function bulkOn(race, rar) { return rar < 4 && bulkSel[race * 4 + rar]; }
 const BULK_GROUP = r => [24 + r * 228, TOPY + 8, 216, 88]; // 종족별 묶음: 양 끝을 몹 수 표시 줄(24~696)에 맞춤
 const BULK_RECTS = Array.from({ length: 12 }, (_, k) => { const [gx, gy] = BULK_GROUP(Math.floor(k / 4)); return [gx + 12 + (k % 4) * 50, gy + 36, 42, 42]; });
@@ -2590,8 +2592,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.7'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 9;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.8'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 10;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2744,6 +2746,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.1.8', ['종족별 판매 설정이 판마다 초기화되도록 수정', '메인 화면 상단 UI 위치 조정']],
   ['1.1.7', ['태초 변환 비용 증가', '유닛 변환 시 같은 유닛이 있을 경우 즉시 겹쳐지도록 수정', '게이타로보 크기 조정', '종족별 판매 대상 선택 버튼 추가', "'봇이지 뭐~' 증강 옵션 롤백", "곱연산 증강 효과 표기를 'N% 증가'로 변경", '실버 등급 유닛 전용 증강에 사거리 +1 추가', '시저의 머리·팔·다리 증강에 모든 유닛 사거리 +0.5 추가', '기타 UI 수정']],
   ['1.1.6', ['저장 데이터 암호화 (기존 데이터는 자동 변환)']],
   ['1.1.5', ['앱 manifest 데이터 수정', '게임 결과/기록 창에서 필드 확대']],
@@ -2938,7 +2941,7 @@ function drawTitleGear(b) {
 const deco = Array.from({ length: 18 }, (_, k) => ({ race: k % 3, rar: Math.floor(Math.random() * 7), x: Math.random() * W, y: Math.random() * H, s: 0.5 + Math.random() * 0.7, v: 15 + Math.random() * 30 }));
 function drawTitle(dt) {
   drawBackground();
-  { const it = SHOP.bg.find(b => b.id === equip.bg); if (it && it.wall) drawWall(it.wall, 0, -DY / 2, W, H); } // 메인화면 배경 (원본 그대로)
+  { const it = SHOP.bg.find(b => b.id === equip.bg); if (it && it.wall) drawWall(it.wall, 0, -DY / 2, W, H, it.wall === 1 ? -40 : 0); } // 메인화면 배경 (야인: 캐릭터가 오른쪽에 있어서 조금 왼쪽으로)
   for (const d of deco) {
     d.y -= d.v * dt; if (d.y < -60) { d.y = H + 60; d.x = Math.random() * W; }
     ctx.save(); ctx.globalAlpha = 0.25; ctx.translate(d.x, d.y); ctx.scale(d.s, d.s);
@@ -2947,7 +2950,7 @@ function drawTitle(dt) {
   }
   { // 누적 젬 (로비 상단)
     ctx.font = `900 28px ${FONTS}`;
-    const label = fmtGems(gems), w = Math.max(150, ctx.measureText(label).width + 86), x = 556 - 12 - w, y = 40 - DY / 2; // 종(업데이트 내역) 버튼 왼쪽
+    const label = fmtGems(gems), w = Math.max(150, ctx.measureText(label).width + 86), x = 556 - 12 - w, y = 40 + TOP_PAD - DY / 2; // 종(업데이트 내역) 버튼 왼쪽 (카메라에 가리지 않게 TOP_PAD만큼 아래)
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; rr(x, y, w, 56, 28); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#22d3ee'; rr(x, y, w, 56, 28); ctx.stroke();
     drawGem(x + 34, y + 28, 17); text(label, x + 62, y + 29, 28, '#cffafe', 'left', 900, 4);
@@ -2964,7 +2967,7 @@ function drawTitle(dt) {
   if (best > 0) text(`최고 기록  ROUND ${best}`, 360, 864, 24, '#ffffff', 'center', 800, 5);
   drawTitleIconBtn(T_CODEX, 'book'); drawTitleIconBtn(T_INV, 'chest'); drawTitleIconBtn(T_ACH, 'trophy'); drawTitleIconBtn(T_REC, 'quill');
   if (anyAchReady()) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(T_ACH[0] + T_ACH[2] - 6, T_ACH[1] + 6, 10, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); } // 받을 보상 있음
-  T_GEAR[1] = 40 - DY / 2; drawTitleGear(T_GEAR);
+  T_GEAR[1] = 40 + TOP_PAD - DY / 2; drawTitleGear(T_GEAR);
   text(`v${GAME_VERSION}`, 28, T_GEAR[1] + T_GEAR[3] / 2, 20, 'rgba(203,213,225,0.75)', 'left', 700, 3); // 버전 (좌상단, 톱니바퀴와 같은 높이)
   T_NOTES[1] = T_GEAR[1]; drawTitleBell(T_NOTES);
   if (store.get('notesSeen', '') !== GAME_VERSION) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(T_NOTES[0] + T_NOTES[2] - 6, T_NOTES[1] + 6, 9, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); } // 새 업데이트 내역
@@ -3178,7 +3181,7 @@ function endPointer(e, cancel) {
   if (p === RES.close) { if (mode === 'title') recView = null; else G.resultOpen = false; sfx('click'); return; }
   if (p === OVER.retry) { sfx('click'); newGame(); mode = 'play'; return; }
   if (p === OVER.main) { sfx('click'); mode = 'title'; return; }
-  if (p.bulk !== undefined && mode === 'play') { bulkSel[p.bulk] = !bulkSel[p.bulk]; store.set('bulkSel', bulkSel); sfx('click'); return; }
+  if (p.bulk !== undefined && mode === 'play') { bulkSel[p.bulk] = !bulkSel[p.bulk]; sfx('click'); return; }
   if (p === PROB_BTN) { probOpen = true; upgradeOpen = false; sfx('click'); return; }
   if (p === PROB.close || p === PROB.x) { probOpen = false; sfx('click'); return; }
   if (p === AUG_BTN) { augListOpen = true; upgradeOpen = false; sfx('click'); return; }
