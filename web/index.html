@@ -85,7 +85,7 @@ function spriteOutline(sp, color) {
   o.globalCompositeOperation = 'destination-out'; o.drawImage(sp.sheet, 0, 0); // 몸 안쪽은 비우고 바깥 선만
   return (sp.outline[color] = out);
 }
-const SPR_SIZE = { '리츠키': 0.94 }; // 캐릭터별 크기 보정 (발 위치 기준)
+const SPR_SIZE = { '리츠키': 0.94, '로봇': 1.15 }; // 로봇: 시저·아야네·사샤와 몸 높이를 맞춤 // 캐릭터별 크기 보정 (발 위치 기준)
 function drawSprite(n, fi, fx, fy, face, flip, glow) {
   const sp = SPR[n]; if (!sp || !sp.ready) return false;
   const k = face * (SPR_SIZE[n] || 1) / sp.ffw, P = SPR_PAD;
@@ -140,9 +140,8 @@ const EPIC_DESC = [
 const RAR_DESC = ['단일 공격', '단일 공격', '단일 공격', '범위 공격', '단일 공격 + 특수능력',
   '범위 공격', '단일 공격 + 맵 전체 광역 피해(25%)'];
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
-function convertCost(u) { return 500 + 250 * ((u.count || 1) - 1); } // 변환(신화·태초): 500 + 250 × (겹친 수 - 1)
+function convertCost(u) { const n = (u.count || 1) - 1; return u.rar === 6 ? 1000 + 500 * n : 500 + 250 * n; } // 변환: 신화 500 + 250 × (겹친 수 - 1), 태초 1000 + 500 × (겹친 수 - 1)
 const NO_SELL = 4; // 이 레어도 이상은 판매 불가
-function bulkSellMax() { return hasAug('robot') && !G.robotDone ? 3 : NO_SELL; } // 종족별 판매 상한: '봇이지 뭐~' 합체 전엔 전설 미만 (합체 재료 보호)
 const RAR_TEXT_DARK = [true, false, false, true, true, false, false];
 const START_COINS = 100;
 const TICKET_TABLE = [[2, 50], [3, 40], [4, 10]]; // 50~60라운드: 영웅 50 / 전설 40 / 에픽 10
@@ -151,6 +150,7 @@ const TICKET_TABLE = [[2, 50], [3, 40], [4, 10]]; // 50~60라운드: 영웅 50 /
 const CELL = 104, GX = 100; let GY = 232;          // 5x5 그리드
 const FX = 28, FW = 664, TRACK = 72; let FY = 160;  // 필드 외곽
 const TOP_PAD = 36;          // 인게임 최상단 여백 (휴대폰 화면 위 카메라 구멍에 ROUND가 가려지지 않게)
+const BULK_ROW = 114;         // 몹 수 표시 줄 아래 종족별 판매 대상 버튼 줄 높이 (필드 배경 위에 그림)
 const TOPY = 162 + TOP_PAD;  // 몹 수 표시 줄 아래 (필드 배경이 시작되는 높이)
 const P0X = 64, P1X = 656; let P0Y = 196, P1Y = 788; // 이동 경로(트랙 중심)
 let SEG = [ // 12시 → 반시계 방향
@@ -188,7 +188,7 @@ if (NATIVE && nativeLoad('tkfm__migrated') === null) { // 처음 한 번: 기존
 // 이름: 't9_' + 해시 / 값: base64( 버전 1바이트 | 난수 4 | 서명 8 | 암호문 )
 // 서명에 항목 이름이 들어가서, 다른 항목의 값을 복사해 넣어도 걸러짐. 조작이 감지되면 그 항목만 처음 값으로.
 // (열쇠가 코드 안에 있으니 코드를 뜯어보면 풀 수 있음: 손쉬운 조작을 막는 수준)
-const SAVE_KEYS = ['gems', 'owned', 'equip', 'stats', 'achClaim', 'best', 'bestRec', 'records', 'lang', 'bgm', 'sfx', 'dmgNum', 'defSpeed', 'notesSeen', 'updatedTo'];
+const SAVE_KEYS = ['bulkSel', 'gems', 'owned', 'equip', 'stats', 'achClaim', 'best', 'bestRec', 'records', 'lang', 'bgm', 'sfx', 'dmgNum', 'defSpeed', 'notesSeen', 'updatedTo'];
 const SEC = 'tkfm·9f3c·나나·b71e·天下布魔·52d0';
 function h32(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 0x5bd1e995); h ^= h >>> 15; } h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; }
 function hb(bytes, seed) { let h = seed >>> 0; for (let i = 0; i < bytes.length; i++) { h = Math.imul(h ^ bytes[i], 0x5bd1e995); h ^= h >>> 15; } h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; }
@@ -336,6 +336,16 @@ const I18N = {
   '게이트 오브 바빌론': ['Gate of Babylon', 'ゲート・オブ・バビロン', '王之财宝', '王之財寶'],
   '복제': ['Copy', 'コピー', '复制', '複製'],
   // ---- 증강 설명 ----
+  '모든 유닛 공격력 ×{0}': ['All units ATK ×{0}', '全ユニット攻撃力 ×{0}', '所有单位攻击力 ×{0}', '所有單位攻擊力 ×{0}'],
+  '모든 유닛 공속 ×{0}': ['All units attack speed ×{0}', '全ユニット攻撃速度 ×{0}', '所有单位攻速 ×{0}', '所有單位攻速 ×{0}'],
+  '모든 유닛 방어관통 +{0}': ['All units armor pierce +{0}', '全ユニットの防御貫通 +{0}', '所有单位破甲 +{0}', '所有單位破甲 +{0}'],
+  '모든 유닛 공격력 ×{0}, 사거리 +{1}': ['All units ATK ×{0}, range +{1}', '全ユニット攻撃力 ×{0}、射程 +{1}', '所有单位攻击力 ×{0},射程 +{1}', '所有單位攻擊力 ×{0},射程 +{1}'],
+  '모든 유닛 공속 ×{0}, 사거리 +{1}': ['All units attack speed ×{0}, range +{1}', '全ユニット攻撃速度 ×{0}、射程 +{1}', '所有单位攻速 ×{0},射程 +{1}', '所有單位攻速 ×{0},射程 +{1}'],
+  '모든 유닛 방어관통 +{0}, 사거리 +{1}': ['All units armor pierce +{0}, range +{1}', '全ユニットの防御貫通 +{0}、射程 +{1}', '所有单位破甲 +{0},射程 +{1}', '所有單位破甲 +{0},射程 +{1}'],
+  '{0} 방어관통 {1}, 공격력 ×{2}, 공속 ×{3}, 사거리 +{4}': ['{0}: armor pierce {1}, ATK ×{2}, attack speed ×{3}, range +{4}', '{0}:防御貫通{1}、攻撃力×{2}、攻撃速度×{3}、射程+{4}', '{0}:破甲{1},攻击力×{2},攻速×{3},射程+{4}', '{0}:破甲{1},攻擊力×{2},攻速×{3},射程+{4}'],
+  '옮길 수 있는 응원봉 생성 (주변 {0}칸 유닛 공격력 ×{1}, 공속 ×{2})': ['Creates a movable lightstick (units within {0} tile: ATK ×{1}, attack speed ×{2})', '移動できるペンライトを生成(周囲{0}マスのユニット攻撃力×{1}、攻撃速度×{2})', '生成可移动的应援棒(周围{0}格单位攻击力×{1},攻速×{2})', '生成可移動的應援棒(周圍{0}格單位攻擊力×{1},攻速×{2})'],
+  '주변 {0}칸 유닛 공격력 ×{1}, 공속 ×{2}': ['Units within {0} tile: ATK ×{1}, attack speed ×{2}', '周囲{0}マスのユニット攻撃力×{1}、攻撃速度×{2}', '周围{0}格单位攻击力×{1},攻速×{2}', '周圍{0}格單位攻擊力×{1},攻速×{2}'],
+  '아군 공격력 ×(1 + 브리트니 수 × {0})': ['Ally ATK ×(1 + Britney count × {0})', '味方攻撃力 ×(1 + ブリトニーの数 × {0})', '友方攻击力 ×(1 + 布兰妮数量 × {0})', '友方攻擊力 ×(1 + 布蘭妮數量 × {0})'],
   '모든 유닛 공격력 +{0}': ['All units ATK +{0}', '全ユニット攻撃力 +{0}', '所有单位攻击力 +{0}', '所有單位攻擊力 +{0}'],
   '모든 유닛 공속 +{0}': ['All units attack speed +{0}', '全ユニット攻撃速度 +{0}', '所有单位攻速 +{0}', '所有單位攻速 +{0}'],
   '모든 종족 방어관통 +{0}': ['All races armor pierce +{0}', '全種族の防御貫通 +{0}', '所有种族破甲 +{0}', '所有種族破甲 +{0}'],
@@ -441,6 +451,26 @@ const I18N = {
   '앱 manifest 데이터 수정': ['Updated app manifest data', 'アプリのmanifestデータを修正', '修改应用manifest数据', '修改應用程式manifest資料'],
   '게임 결과/기록 창에서 필드 확대': ['Larger field view in Game results / Records', 'ゲーム結果・記録画面でフィールドを拡大', '游戏结果/记录界面中放大场地', '遊戲結果/記錄介面中放大場地'],
   '저장 데이터 암호화 (기존 데이터는 자동 변환)': ['Save data is now encrypted (existing data converted automatically)', 'セーブデータを暗号化（既存データは自動変換）', '存档数据加密（现有数据自动转换）', '存檔資料加密（現有資料自動轉換）'],
+  "곱연산 증강 효과 표기를 'N% 증가'로 변경": ['Multiplicative augment effects now shown as N% increase', '乗算の増強効果の表記を「N%増加」に変更', '乘算增强效果改为「增加N%」显示', '乘算增強效果改為「增加N%」顯示'],
+  '모든 유닛 공격력 {0}% 증가': ['All units ATK +{0}%', '全ユニット攻撃力{0}%増加', '所有单位攻击力增加{0}%', '所有單位攻擊力增加{0}%'],
+  '모든 유닛 공속 {0}% 증가': ['All units attack speed +{0}%', '全ユニット攻撃速度{0}%増加', '所有单位攻速增加{0}%', '所有單位攻速增加{0}%'],
+  '모든 유닛 공격력 {0}% 증가, 사거리 +{1}': ['All units ATK +{0}%, range +{1}', '全ユニット攻撃力{0}%増加、射程+{1}', '所有单位攻击力增加{0}%,射程+{1}', '所有單位攻擊力增加{0}%,射程+{1}'],
+  '모든 유닛 공속 {0}% 증가, 사거리 +{1}': ['All units attack speed +{0}%, range +{1}', '全ユニット攻撃速度{0}%増加、射程+{1}', '所有单位攻速增加{0}%,射程+{1}', '所有單位攻速增加{0}%,射程+{1}'],
+  '옮길 수 있는 응원봉 생성 (주변 {0}칸 유닛 공격력 {1}% 증가, 공속 {2}% 증가)': ['Creates a movable lightstick (units within {0} tile: ATK +{1}%, attack speed +{2}%)', '移動できるペンライトを生成(周囲{0}マスのユニット攻撃力{1}%増加、攻撃速度{2}%増加)', '生成可移动的应援棒(周围{0}格单位攻击力增加{1}%,攻速增加{2}%)', '生成可移動的應援棒(周圍{0}格單位攻擊力增加{1}%,攻速增加{2}%)'],
+  '주변 {0}칸 유닛 공격력 {1}% 증가, 공속 {2}% 증가': ['Units within {0} tile: ATK +{1}%, attack speed +{2}%', '周囲{0}マスのユニット攻撃力{1}%増加、攻撃速度{2}%増加', '周围{0}格单位攻击力增加{1}%,攻速增加{2}%', '周圍{0}格單位攻擊力增加{1}%,攻速增加{2}%'],
+  '{0}({1}) 방어관통 {2}, 공격력 ×{3}, 공속 {4}% 증가, 사거리 +{5}': ['{0} ({1}): armor pierce {2}, ATK ×{3}, attack speed +{4}%, range +{5}', '{0}({1}):防御貫通{2}、攻撃力×{3}、攻撃速度{4}%増加、射程+{5}', '{0}({1}):破甲{2},攻击力×{3},攻速增加{4}%,射程+{5}', '{0}({1}):破甲{2},攻擊力×{3},攻速增加{4}%,射程+{5}'],
+  '{0}({1}) 하나당 아군 공격력 {2}% 증가': ['Ally ATK +{2}% per {0} ({1})', '{0}({1})1体につき味方攻撃力{2}%増加', '每个{0}({1})使友方攻击力增加{2}%', '每個{0}({1})使友方攻擊力增加{2}%'],
+  '{0}({1}) 공격 시 {2} 확률로 독 ({3}초 동안 초당 적 현재 체력 {4} 데미지)': ['{0} ({1}) attacks poison with {2} chance (deals {4} of current HP per second for {3}s)', '{0}({1})の攻撃時、{2}の確率で毒({3}秒間、毎秒敵の現在HPの{4}ダメージ)', '{0}({1})攻击时有{2}几率施加中毒({3}秒内每秒造成敌人当前生命{4}的伤害)', '{0}({1})攻擊時有{2}機率施加中毒({3}秒內每秒造成敵人當前生命{4}的傷害)'],
+  '{0}({1}) 공격 시 적이 {2} 확률로 즉사 (보스는 현재 체력 {3} 데미지)': ['{0} ({1}) attacks instantly kill with {2} chance (bosses take {3} of current HP)', '{0}({1})の攻撃時、{2}の確率で敵を即死(ボスは現在HPの{3}ダメージ)', '{0}({1})攻击时有{2}几率秒杀敌人(首领受到当前生命{3}的伤害)', '{0}({1})攻擊時有{2}機率秒殺敵人(首領受到當前生命{3}的傷害)'],
+  '{0} 판매 설정': ['{0} Sell Settings', '{0}売却設定', '{0}出售设置', '{0}出售設定'],
+  '태초 변환 비용 증가': ['Primordial conversion cost increased', '太初の変換コストを増加', '太初转换费用提高', '太初轉換費用提高'],
+  '유닛 변환 시 같은 유닛이 있을 경우 즉시 겹쳐지도록 수정': ['Converted units now stack immediately with matching units', 'ユニット変換時、同じユニットがあれば即座に重なるよう修正', '转换单位时若有相同单位会立即叠加', '轉換單位時若有相同單位會立即疊加'],
+  '게이타로보 크기 조정': ['3-In-1 Super Knight resized', 'ガッターロボのサイズを調整', '调整三合一全能侠的尺寸', '調整三合一全能俠的尺寸'],
+  '종족별 판매 대상 선택 버튼 추가': ['Added Sell-by-race target buttons', '種族別売却の対象選択ボタンを追加', '新增按种族出售的对象选择按钮', '新增按種族出售的對象選擇按鈕'],
+  "'봇이지 뭐~' 증강 옵션 롤백": ["Rolled back the It's Just a Bot~ augment option", '「どうせボットでしょ~」増強のオプションを元に戻しました', '回滚「反正是人机啦~」增强的选项', '回滾「反正是電腦啦~」增強的選項'],
+  '실버 등급 유닛 전용 증강에 사거리 +1 추가': ['Added range +1 to Silver unit-specific augments', 'シルバー等級のユニット専用増強に射程+1を追加', '白银等级单位专属增强增加射程+1', '白銀等級單位專屬增強增加射程+1'],
+  '시저의 머리·팔·다리 증강에 모든 유닛 사거리 +0.5 추가': ["Added all units range +0.5 to Caesar's Head, Arm and Leg augments", 'シーザーの頭・腕・脚の増強に全ユニット射程+0.5を追加', '凯撒的头·手臂·腿增强增加所有单位射程+0.5', '凱撒的頭·手臂·腿增強增加所有單位射程+0.5'],
+  '기타 UI 수정': ['Other UI fixes', 'その他UIの修正', '其他界面修改', '其他介面修改'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -449,6 +479,7 @@ const I18N = {
   '공격력 +{0}': ['ATK +{0}', '攻撃力 +{0}', '攻击力 +{0}', '攻擊力 +{0}'],
   '{0} 판매': ['Sell {0}', '{0}売却', '出售{0}', '出售{0}'],
   '{0}개 (에픽 미만)': ['{0} units (below Epic)', '{0}体(エピック未満)', '{0}个(史诗以下)', '{0}個(史詩以下)'],
+  '{0}개 (선택한 대상)': ['{0} units (selected)', '{0}体(選択した対象)', '{0}个(已选对象)', '{0}個(已選對象)'],
   '{0}개 (전설 미만)': ['{0} units (below Legendary)', '{0}体(レジェンド未満)', '{0}个(传说以下)', '{0}個(傳說以下)'],
   '판매할 유닛 없음': ['No units to sell', '売却できるユニットなし', '没有可出售的单位', '沒有可出售的單位'],
   '한 번 더 누르면 판매': ['Tap again to sell', 'もう一度押すと売却', '再按一次出售', '再按一次出售'],
@@ -792,30 +823,30 @@ const AUG_TIER = [{ n: '실버', c: '#cbd5e1', d: '#475569' }, { n: '골드', c:
 const AUG_ROUNDS = [10, 40, 70];
 // star: [종족, 등급] → 해당 캐릭터 강화 증강 (그림자 테두리 빛 효과)
 const AUGS = [
-  { id: 'atk', t: 0, n: '공격력+', d: '모든 유닛 공격력 +10%' },
-  { id: 'spd', t: 0, n: '공격속도+', d: '모든 유닛 공속 +10%' },
-  { id: 'pen', t: 0, n: '방어관통+', d: '모든 종족 방어관통 +10%p' },
-  { id: 'mina', t: 0, n: '세계 제일의 검호', d: '미나요미 방어관통 100%, 공격력 ×3, 공속 +30%', star: [2, 0] },
-  { id: 'ulta', t: 0, n: '방패용사 성공담', d: '울타 방어관통 100%, 공격력 ×3, 공속 +30%', star: [1, 0] },
-  { id: 'nana', t: 0, n: '정실은 나나', d: '나나 방어관통 100%, 공격력 ×3, 공속 +30%', star: [0, 0] },
+  { id: 'atk', t: 0, n: '공격력+', d: '모든 유닛 공격력 10% 증가' },
+  { id: 'spd', t: 0, n: '공격속도+', d: '모든 유닛 공속 10% 증가' },
+  { id: 'pen', t: 0, n: '방어관통+', d: '모든 유닛 방어관통 +10%p' },
+  { id: 'mina', t: 0, n: '세계 제일의 검호', d: '미나요미(야인) 방어관통 100%, 공격력 ×3, 공속 30% 증가, 사거리 +1', star: [2, 0] },
+  { id: 'ulta', t: 0, n: '방패용사 성공담', d: '울타(인간) 방어관통 100%, 공격력 ×3, 공속 30% 증가, 사거리 +1', star: [1, 0] },
+  { id: 'nana', t: 0, n: '정실은 나나', d: '나나(마족) 방어관통 100%, 공격력 ×3, 공속 30% 증가, 사거리 +1', star: [0, 0] },
   { id: 'cash', t: 0, n: '재난지원금', d: '즉시 600 골드 획득' },
   { id: 'card', t: 0, n: '명함충', d: '세 종족의 일반·희귀·영웅·전설 1개씩 획득 (총 12개)' },
-  { id: 'head', t: 0, n: '시저의 머리', d: '모든 유닛 공격력 +5%' },
-  { id: 'arm', t: 0, n: '시저의 팔', d: '모든 유닛 공속 +5%' },
-  { id: 'leg', t: 0, n: '시저의 다리', d: '모든 종족 방어관통 +5%p' },
+  { id: 'head', t: 0, n: '시저의 머리', d: '모든 유닛 공격력 5% 증가, 사거리 +0.5' },
+  { id: 'arm', t: 0, n: '시저의 팔', d: '모든 유닛 공속 5% 증가, 사거리 +0.5' },
+  { id: 'leg', t: 0, n: '시저의 다리', d: '모든 유닛 방어관통 +5%p, 사거리 +0.5' },
   { id: 'spot', t: 1, n: '스포트라이트', d: '랜덤 1칸을 강화 (유닛 공격력 ×2, 사거리 +1)' },
-  { id: 'pillar', t: 1, n: '응원봉', d: '옮길 수 있는 응원봉 생성 (주변 1칸 유닛 공격력 +25%, 공속 +15%)' },
+  { id: 'pillar', t: 1, n: '응원봉', d: '옮길 수 있는 응원봉 생성 (주변 1칸 유닛 공격력 25% 증가, 공속 15% 증가)' },
   { id: 'interest', t: 1, n: '이자', d: '라운드 시작마다 보유 골드의 10% 획득 (최대 50)' },
   { id: 'bounty', t: 1, n: '현상금 사냥꾼', d: '보스 처치 골드 ×2' },
   { id: 'dodo', t: 1, n: '너 내 동료가 돼라', d: '라운드 시작마다 주종족 유닛 1개 무료 소환 (자리 없으면 20 골드)' },
-  { id: 'poison', t: 1, n: '맹독 슬라임', d: '나프라라 공격 시 25% 확률로 독 (10초 동안 초당 적 현재 체력 2.2%/0.22% 데미지)', star: [0, 1] },
-  { id: 'paljin', t: 1, n: '팔진도', d: '브리트니 하나당 아군 공격력 +1%', star: [1, 1] },
-  { id: 'shizuka', t: 1, n: '정기 흡수', d: '시즈카 공격 시 적이 3% 확률로 즉사 (보스는 현재 체력 0.03% 데미지)', star: [2, 1] },
+  { id: 'poison', t: 1, n: '맹독 슬라임', d: '나프라라(마족) 공격 시 25% 확률로 독 (10초 동안 초당 적 현재 체력 2.2%/0.22% 데미지)', star: [0, 1] },
+  { id: 'paljin', t: 1, n: '팔진도', d: '브리트니(인간) 하나당 아군 공격력 1% 증가', star: [1, 1] },
+  { id: 'shizuka', t: 1, n: '정기 흡수', d: '시즈카(야인) 공격 시 적이 3% 확률로 즉사 (보스는 현재 체력 0.03% 데미지)', star: [2, 1] },
   { id: 'samdo', t: 1, n: '하렘 왕국', d: '소환 비용 30 골드, 대신 강화 시 모든 종족 +1 (획득 시 가장 높은 강화 수치만큼 나머지 종족 강화)' },
   { id: 'lowrisk', t: 1, n: '로우리스크', d: '유닛 판매 가격 ×1.5' },
   { id: 'gamble', t: 2, n: '타짜', d: '전설 이상 유닛 확률 3배' },
   { id: 'doppel', t: 2, n: '메타몽', d: '복제 유닛 획득 (다른 유닛에 끌어다 놓으면 완전 복제)' },
-  { id: 'robot', t: 2, n: '봇이지 뭐~', d: '종족별 전설 1개씩 보유 시 게이타로보로 합체 (합체 전까지 종족별 판매는 전설 미만)' },
+  { id: 'robot', t: 2, n: '봇이지 뭐~', d: '종족별 전설 1개씩 보유 시 게이타로보로 합체' },
   { id: 'revive', t: 2, n: '무효오오옷!', d: '게임 오버 시 1회 부활, 적 전멸, 랜덤 신화 유닛 하나와 500 골드 획득' },
   { id: 'sacrifice', t: 2, n: '올인', d: '필드의 모든 유닛을 제거하고 주종족 태초 1개 획득' },
   { id: 'master', t: 2, n: '샤타포스', d: '강화 비용 -50%' },
@@ -853,14 +884,16 @@ function augSpdMul(u, i) { // 증강 공속 배율 (곱연산, 공격 간격 ÷ 
 }
 function augPenAdd() { return (hasAug('pen') ? 0.1 : 0) + (hasAug('leg') ? 0.05 : 0); }
 function unitPen(u) { return charAug(u) ? 1 : Math.min(1, RACES[u.race].pen + augPenAdd()); }
-function unitRange(u, i) { return RAR[u.rar].range + (hasAug('spot') && i === G.spot ? 1 : 0); }
+function unitRange(u, i) { // 사거리: 스포트라이트 +1, 실버 캐릭터 강화 증강 +1, 시저 머리·팔·다리 각각 +0.5
+  return RAR[u.rar].range + (hasAug('spot') && i === G.spot ? 1 : 0) + (charAug(u) ? 1 : 0) + 0.5 * ['head', 'arm', 'leg'].filter(hasAug).length;
+}
 function unitName(u) { return u.tool ? TOOL_INFO[u.tool].n : u.special === 'maou' ? '마왕 시저' : u.special === 'robot' ? '게이타로보' : RACES[u.race].names[u.rar]; }
 function unitDmgMul(u) { return u.special ? 1 + BAL.upgPer * Math.max(...G.upg) : dmgMul(u.race); }
 function baseAtk(u) { return RAR[u.rar].dmg * RACES[u.race].atkMul * unitDmgMul(u) * u.count; } // 궁극기 배율 제외
 const TOOL_INFO = {
   copy: { n: '복제', d: '다른 유닛 위에 끌어다 놓을 경우 복제', c: '#a78bfa' },
   stone: { n: '진화의 돌', d: '다른 유닛 위에 끌어다 놓을 경우 승급', c: '#fbbf24' },
-  pillar: { n: '응원봉', d: '주변 1칸 유닛 공격력 +25%, 공속 +15%', c: '#f87171' },
+  pillar: { n: '응원봉', d: '주변 1칸 유닛 공격력 25% 증가, 공속 15% 증가', c: '#f87171' },
 };
 function summonCost() { return hasAug('samdo') ? 30 : BAL.summonCost; }
 function rarP(q) { return RAR[q].p + (hasAug('gamble') ? GAMBLE_DELTA[q] : 0); }
@@ -1068,15 +1101,15 @@ function doSell(i) {
 }
 function raceSellTotal(race) {
   let v = 0, n = 0;
-  const mx = bulkSellMax();
-  for (const u of G.grid) if (u && !u.tool && !u.special && u.race === race && u.rar < mx) { v += sellValue(u); n += u.count; }
+  const mx = NO_SELL;
+  for (const u of G.grid) if (u && !u.tool && !u.special && u.race === race && u.rar < mx && bulkOn(race, u.rar)) { v += sellValue(u); n += u.count; }
   return { v, n };
 }
 function doSellAll(race) {
   const { v, n } = raceSellTotal(race);
   if (!n) { toast(`판매할 ${RACES[race].n} 유닛이 없습니다`, '#f87171'); sfx('deny'); return; }
-  const mx = bulkSellMax();
-  for (let i = 0; i < 25; i++) { const u = G.grid[i]; if (u && !u.tool && !u.special && u.race === race && u.rar < mx) G.grid[i] = null; }
+  const mx = NO_SELL;
+  for (let i = 0; i < 25; i++) { const u = G.grid[i]; if (u && !u.tool && !u.special && u.race === race && u.rar < mx && bulkOn(race, u.rar)) G.grid[i] = null; }
   if (G.selected >= 0 && !G.grid[G.selected]) G.selected = -1;
   addCoins(v); stat('sell', v); sfx('sell'); toast(`${RACES[race].n} ${n}개 판매  +${v} 골드`, '#fde047');
 }
@@ -1087,10 +1120,15 @@ function doConvert(i) {
   if (G.coins < c) { toast(`골드가 부족합니다 (변환 ${c} 골드)`, '#f87171'); sfx('deny'); return; }
   // 겹친 수 그대로, 같은 등급의 다른 종족으로 칸째 변환
   const others = [0, 1, 2].filter(r => r !== u.race);
-  const nr = others[Math.floor(Math.random() * 2)], rar = u.rar, from = u.race;
+  const nr = others[Math.floor(Math.random() * 2)], rar = u.rar, from = u.race, cnt = u.count;
   u.race = nr; u.cd = Math.random() * 0.3; u.hits = 0; u.skT = BAL.skillCd; u.pop = 0.35; u.atk = 0;
   G.coins -= c; G.selected = i;
-  showBanner('변환 완료!', RAR[rar].c, `${RACES[from].names[rar]} → ${RACES[nr].names[rar]}${u.count > 1 ? ' ×' + u.count : ''}`); sfx('rare');
+  for (let j = 0; j < 25 && u.count > 0; j++) { // 같은 유닛이 있으면 바로 합침 (한 칸 최대 5)
+    const t = G.grid[j]; if (j === i || !isChar(t, nr, rar) || t.count >= 5) continue;
+    const mv = Math.min(u.count, 5 - t.count); t.count += mv; u.count -= mv; t.pop = 0.35; G.selected = j;
+  }
+  if (u.count <= 0) G.grid[i] = null; else if (G.selected !== i) G.selected = -1;
+  showBanner('변환 완료!', RAR[rar].c, `${RACES[from].names[rar]} → ${RACES[nr].names[rar]}${cnt > 1 ? ' ×' + cnt : ''}`); sfx('rare');
 }
 // 보스 보상: 10·20라운드 확정 영웅, 30·40라운드 영웅~전설, 50·60라운드 영웅~에픽, 70라운드부터 에픽 확률 상승
 const BOSS_REWARD = [[2, 70], [3, 30]]; // 30~40라운드: 영웅 70% / 전설 30%
@@ -1960,6 +1998,33 @@ function drawInfoBar() {
   text(`${n} / ${BAL.maxMon}`, bx + 110, y + 1, 20, '#fff', 'center', 800, 4);
   text(`체력 ${monHp(G.round).toLocaleString()} · 방어 ${monArmor(G.round)}`, bx + bw - 16, y + 1, 18, '#fde68a', 'right', 700, 4);
 }
+// ---- 종족별 판매 대상: 종족(3) × 일반~전설(4) = 12칸, 켜진 것만 종족별 판매에 포함 (기기에 저장) ----
+let bulkSel = (() => { const v = store.get('bulkSel', null); return Array.isArray(v) && v.length === 12 ? v.map(Boolean) : Array(12).fill(true); })();
+function bulkOn(race, rar) { return rar < 4 && bulkSel[race * 4 + rar]; }
+const BULK_GROUP = r => [24 + r * 228, TOPY + 8, 216, 88]; // 종족별 묶음: 양 끝을 몹 수 표시 줄(24~696)에 맞춤
+const BULK_RECTS = Array.from({ length: 12 }, (_, k) => { const [gx, gy] = BULK_GROUP(Math.floor(k / 4)); return [gx + 12 + (k % 4) * 50, gy + 36, 42, 42]; });
+function bulkRect(race, rar) { return BULK_RECTS[race * 4 + rar]; }
+function drawBulkRow() {
+  for (let r = 0; r < 3; r++) {
+    const R = RACES[r], [gx, gy, gw, gh] = BULK_GROUP(r);
+    ctx.fillStyle = R.cell; rr(gx, gy, gw, gh, 12); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = R.line || R.edge; rr(gx, gy, gw, gh, 12); ctx.stroke();
+    let ls = wrapLines(`${R.n} 판매 설정`, gw - 16, 17, 800), sz = 17; // 길면 두 줄
+    if (ls.length > 1) { sz = 14; ls = wrapLines(`${R.n} 판매 설정`, gw - 16, sz, 800).slice(0, 2); }
+    ls.forEach((l, k) => text(l, gx + gw / 2, gy + (ls.length > 1 ? 11 + k * 15 : 19), sz, R.text, 'center', 800, 0, gw - 16));
+    for (let q = 0; q < 4; q++) {
+      const b = bulkRect(r, q), [x, y, w, h] = b, on = bulkSel[r * 4 + q], dn = pressed === b ? 2 : 0;
+      ctx.save();
+      if (on) { ctx.fillStyle = RAR[q].c; rr(x, y + dn, w, h, 7); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; rr(x, y + dn, w, h, 7); ctx.stroke(); }
+      else {
+        ctx.fillStyle = 'rgba(20,20,32,0.92)'; rr(x, y + dn, w, h, 7); ctx.fill();
+        ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ctx.strokeStyle = RAR[q].c; rr(x, y + dn, w, h, 7); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 8, y + dn + 8); ctx.lineTo(x + w - 8, y + dn + h - 8); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+}
 function drawCoins() {
   const [x, y, w, h] = BTN.coins;
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; rr(x, y, w, h, h / 2); ctx.fill();
@@ -1997,7 +2062,7 @@ function drawMiddle() {
       ctx.lineWidth = 3; ctx.strokeStyle = conf ? '#fde047' : (r === 0 ? '#7a7a88' : 'rgba(255,255,255,0.35)'); rr(bx, by + down, bw, bh, 16); ctx.stroke();
       const dark = r === 1 && !conf, tc = dark ? '#1d1b26' : '#ffffff', st = dark ? 0 : 3;
       text(`${R.n} 판매`, bx + bw / 2, by + down + 28, 25, tc, 'center', 900, st, bw - 14);
-      text(n ? (bulkSellMax() === 3 ? `${n}개 (전설 미만)` : `${n}개 (에픽 미만)`) : '판매할 유닛 없음', bx + bw / 2, by + down + 64, 17, dark ? '#475569' : '#e2e8f0', 'center', 700, st ? 2 : 0, bw - 12);
+      text(n ? ([0, 1, 2, 3].every(q => bulkOn(r, q)) ? `${n}개 (에픽 미만)` : `${n}개 (선택한 대상)`) : '판매할 유닛 없음', bx + bw / 2, by + down + 64, 17, dark ? '#475569' : '#e2e8f0', 'center', 700, st ? 2 : 0, bw - 12);
       ctx.fillStyle = conf ? 'rgba(250,204,21,0.95)' : 'rgba(220,38,38,0.9)'; rr(bx + 16, by + down + 96, bw - 32, 34, 12); ctx.fill();
       text(conf ? '한 번 더 누르면 판매' : `+${v.toLocaleString()} 골드`, bx + bw / 2, by + down + 113.5, conf ? 16 : 19, conf ? '#1d1b26' : '#ffffff', 'center', 800, 0, bw - 16);
       ctx.globalAlpha = 1;
@@ -2249,7 +2314,7 @@ function drawAugList() {
 // 화면 높이에 맞춰 배치: 위 UI는 위, 아래 UI는 아래, 맵은 그 사이 세로 중앙
 function layout() {
   DY = H - 1280;
-  const top = 150 + TOP_PAD, bottom = 1070 + DY;
+  const top = 150 + TOP_PAD + BULK_ROW, bottom = 1070 + DY;
   FY = Math.round(top + (bottom - top - FW) / 2);
   GY = FY + TRACK; P0Y = FY + 36; P1Y = FY + FW - 36;
   SEG = [[360, P0Y, P0X, P0Y], [P0X, P0Y, P0X, P1Y], [P0X, P1Y, P1X, P1Y], [P1X, P1Y, P1X, P0Y], [P1X, P0Y, 360, P0Y]];
@@ -2258,7 +2323,7 @@ function layout() {
   for (const k of ['upgrade', 'summon', 'ticket']) BTN[k][1] = 1136 + DY;
   for (const b of SELLALL) b[1] = 1194 + DY;
   PROB_BTN[1] = 1072 + DY; AUG_BTN[1] = 1072 + DY;
-  UPG_PANEL[1] = Math.max(GY + CELL * 5 + 4, bottom - 168);
+  UPG_PANEL[1] = Math.min(Math.max(GY + CELL * 5 + 4, bottom - 168), PROB_BTN[1] - 12 - UPG_PANEL[3]); // 확률표·골드·보유 증강 줄과 항상 12 이상 띄움
   fieldLayer = null;
 }
 function drawSpotlight() { // 스포트라이트 원뿔: 그 칸 캐릭터 위, 겹친 수·아래 칸 캐릭터 아래
@@ -2525,8 +2590,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.6'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 8;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.7'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 9;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2679,6 +2744,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.1.7', ['태초 변환 비용 증가', '유닛 변환 시 같은 유닛이 있을 경우 즉시 겹쳐지도록 수정', '게이타로보 크기 조정', '종족별 판매 대상 선택 버튼 추가', "'봇이지 뭐~' 증강 옵션 롤백", "곱연산 증강 효과 표기를 'N% 증가'로 변경", '실버 등급 유닛 전용 증강에 사거리 +1 추가', '시저의 머리·팔·다리 증강에 모든 유닛 사거리 +0.5 추가', '기타 UI 수정']],
   ['1.1.6', ['저장 데이터 암호화 (기존 데이터는 자동 변환)']],
   ['1.1.5', ['앱 manifest 데이터 수정', '게임 결과/기록 창에서 필드 확대']],
   ['1.1.4', ['보스 체력바가 캐릭터에 가려지지 않도록 수정', "'봇이지 뭐~' 획득 후 합체 전까지 종족별 판매는 전설 미만만 판매"]],
@@ -3012,6 +3078,7 @@ cv.addEventListener('pointerdown', e => {
   }
   // 판매 버튼 우선
   if (G.selected >= 0 && G.grid[G.selected] && G.grid[G.selected].rar !== 4 && !G.grid[G.selected].tool && !G.grid[G.selected].special && inRect(x, y, sellBtnRect(G.selected))) { pressed = 'sell'; sellPress = { sx: x, sy: y, below: G.selected + 5 < 25 ? G.selected + 5 : -1 }; return; }
+  for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) { const b = bulkRect(r, q); if (inRect(x, y, b)) { pressed = b; pressed.bulk = r * 4 + q; return; } }
   for (const k of ['pause', 'speed', 'settings', 'upgrade', 'summon', 'ticket']) if (inRect(x, y, BTN[k])) { pressed = BTN[k]; if (k === 'summon') hold = { t: 0, n: 0, x, y }; return; }
   if (inRect(x, y, PROB_BTN)) { pressed = PROB_BTN; return; }
   if (inRect(x, y, AUG_BTN)) { pressed = AUG_BTN; return; }
@@ -3085,7 +3152,7 @@ function endPointer(e, cancel) {
   if (p === T_UPDATE && appUpdate) { // 업데이트 안내 버튼
     sfx('click');
     try {
-      if (appUpdate.type === 'apk') NATIVE.openUrl(LANG === 'sc' && appUpdate.urlCn ? appUpdate.urlCn : appUpdate.url);
+      if (appUpdate.type === 'apk') NATIVE.openUrl(LANG === 'sc' && appUpdate.urlCn ? appUpdate.urlCn : appUpdate.url); // 최신 apk 바로 다운로드 링크
       else { store.set('updatedTo', appUpdate.version); NATIVE.restart(); } // 받아 둔 새 버전으로 다시 열기 (저장 데이터는 앱에 있어 그대로) → 열린 뒤 '업데이트 완료' 표시
     } catch (_) {}
     return;
@@ -3111,6 +3178,7 @@ function endPointer(e, cancel) {
   if (p === RES.close) { if (mode === 'title') recView = null; else G.resultOpen = false; sfx('click'); return; }
   if (p === OVER.retry) { sfx('click'); newGame(); mode = 'play'; return; }
   if (p === OVER.main) { sfx('click'); mode = 'title'; return; }
+  if (p.bulk !== undefined && mode === 'play') { bulkSel[p.bulk] = !bulkSel[p.bulk]; store.set('bulkSel', bulkSel); sfx('click'); return; }
   if (p === PROB_BTN) { probOpen = true; upgradeOpen = false; sfx('click'); return; }
   if (p === PROB.close || p === PROB.x) { probOpen = false; sfx('click'); return; }
   if (p === AUG_BTN) { augListOpen = true; upgradeOpen = false; sfx('click'); return; }
@@ -3273,7 +3341,7 @@ function frame(now) {
       try { c.getContext('2d').drawImage(cv, sx, sy, sw, sw, 0, 0, sw, sw); G.snap = c; } catch (_) { G.snap = null; }
       saveRecord();
     }
-    drawTopBar(); drawInfoBar(); drawAugBtn(); drawMiddle(); drawSellBtn(); drawBottom(); drawProbBtn();
+    drawTopBar(); drawInfoBar(); drawBulkRow(); drawAugBtn(); drawMiddle(); drawSellBtn(); drawBottom(); drawProbBtn();
     drawDoor();
     drawOverlays();
     if (G.paused && mode === 'play' && !settingsOpen) {

@@ -103,7 +103,7 @@ def build():
         "build": build_no,
         "version": version,
         "minApk": 2,  # 업데이트 기능이 들어간 첫 앱 (v1.1.0). 1.0.0 앱은 내용 업데이트를 못 받음
-        "apk": {"code": apk_code, "name": apk_name, "url": RELEASES},
+        "apk": {"code": apk_code, "name": apk_name, "url": RELEASES + "/download/TenkafumaDefense.apk"},  # 새 앱 받기: 최신 Release의 apk 바로 다운로드
         "files": {p: {"sha256": sha256(b), "size": len(b)} for p, b in sorted(out_files.items())},
     }
     with open(os.path.join(DIST, "manifest.json"), "w", encoding="utf-8") as f:
