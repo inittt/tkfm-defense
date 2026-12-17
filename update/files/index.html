@@ -183,20 +183,67 @@ if (NATIVE && nativeLoad('tkfm__migrated') === null) { // 처음 한 번: 기존
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('tkfm_')) NATIVE.save(k, localStorage.getItem(k)); } } catch (_) {}
   try { NATIVE.save('tkfm__migrated', '1'); } catch (_) {}
 }
+// ---- 저장값 암호화 ----
+// F12(localStorage)나 앱 저장소를 열어도 무슨 항목인지, 무슨 값인지 알아볼 수 없게 하고, 손으로 고친 값은 무시함.
+// 이름: 't9_' + 해시 / 값: base64( 버전 1바이트 | 난수 4 | 서명 8 | 암호문 )
+// 서명에 항목 이름이 들어가서, 다른 항목의 값을 복사해 넣어도 걸러짐. 조작이 감지되면 그 항목만 처음 값으로.
+// (열쇠가 코드 안에 있으니 코드를 뜯어보면 풀 수 있음: 손쉬운 조작을 막는 수준)
+const SAVE_KEYS = ['gems', 'owned', 'equip', 'stats', 'achClaim', 'best', 'bestRec', 'records', 'lang', 'bgm', 'sfx', 'dmgNum', 'defSpeed', 'notesSeen', 'updatedTo'];
+const SEC = 'tkfm·9f3c·나나·b71e·天下布魔·52d0';
+function h32(str, seed) { let h = seed >>> 0; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 0x5bd1e995); h ^= h >>> 15; } h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; }
+function hb(bytes, seed) { let h = seed >>> 0; for (let i = 0; i < bytes.length; i++) { h = Math.imul(h ^ bytes[i], 0x5bd1e995); h ^= h >>> 15; } h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); return (h ^ (h >>> 16)) >>> 0; }
+function encName(k) { return 't9_' + h32(SEC + '|n|' + k, 0x9e3779b9).toString(36) + h32(k + '|n|' + SEC, 0x85ebca6b).toString(36); }
+function keystream(k, nonce, n) { // mulberry32
+  let a = h32(SEC + '|k|' + k, nonce) ^ 0x6d2b79f5; const out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; out[i] = (t ^ (t >>> 14)) & 255; }
+  return out;
+}
+function macOf(k, nonce, ct) { const s1 = h32(SEC + '|m|' + k, nonce), s2 = h32(k + '|m|' + SEC, nonce ^ 0x27d4eb2f); return [hb(ct, s1), hb(ct, s2)]; }
+const u32b = (x, o, a) => { a[o] = x >>> 24; a[o + 1] = (x >>> 16) & 255; a[o + 2] = (x >>> 8) & 255; a[o + 3] = x & 255; };
+const b32u = (a, o) => ((a[o] << 24) | (a[o + 1] << 16) | (a[o + 2] << 8) | a[o + 3]) >>> 0;
+function encVal(k, json) {
+  const pt = new TextEncoder().encode(json), nonce = (Math.random() * 4294967296) >>> 0, ks = keystream(k, nonce, pt.length);
+  const ct = new Uint8Array(pt.length); for (let i = 0; i < pt.length; i++) ct[i] = pt[i] ^ ks[i];
+  const [m1, m2] = macOf(k, nonce, ct), out = new Uint8Array(13 + ct.length);
+  out[0] = 1; u32b(nonce, 1, out); u32b(m1, 5, out); u32b(m2, 9, out); out.set(ct, 13);
+  let bin = ''; for (let i = 0; i < out.length; i += 4096) bin += String.fromCharCode.apply(null, out.subarray(i, i + 4096));
+  return btoa(bin);
+}
+function decVal(k, str) { // 성공하면 JSON 문자열, 조작·손상이면 null
+  try {
+    const bin = atob(str); if (bin.length < 13) return null;
+    const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    if (a[0] !== 1) return null;
+    const nonce = b32u(a, 1), ct = a.subarray(13), [m1, m2] = macOf(k, nonce, ct);
+    if (m1 !== b32u(a, 5) || m2 !== b32u(a, 9)) return null;
+    const ks = keystream(k, nonce, ct.length), pt = new Uint8Array(ct.length); for (let i = 0; i < ct.length; i++) pt[i] = ct[i] ^ ks[i];
+    return new TextDecoder().decode(pt);
+  } catch (_) { return null; }
+}
+function rawGet(name) { let v = NATIVE ? nativeLoad(name) : null; if (v === null) { try { v = localStorage.getItem(name); } catch (_) { v = null; } } return v; }
+function rawSet(name, v) { try { localStorage.setItem(name, v); } catch (_) {} if (NATIVE) try { NATIVE.save(name, v); } catch (_) {} }
+function rawDel(name) { try { localStorage.removeItem(name); } catch (_) {} if (NATIVE) try { NATIVE.save(name, ''); } catch (_) {} }
+function legacyGet(k) { const v = rawGet('tkfm_' + k); return v === null || v === '' ? null : v; } // 암호화 전 형식 ('tkfm_' + 이름, JSON 그대로)
 const store = {
   get(k, d) {
     if (k in memStore) return memStore[k];
-    let v = NATIVE ? nativeLoad('tkfm_' + k) : null;
-    if (v === null) { try { v = localStorage.getItem('tkfm_' + k); } catch (e) { v = null; } }
-    if (v === null) return d;
-    try { return JSON.parse(v); } catch (e) { return d; }
+    const enc = rawGet(encName(k));
+    if (enc !== null) {
+      const j = decVal(k, enc);
+      if (j === null) { rawDel(encName(k)); return d; } // 조작·손상: 이 항목만 지우고 처음 값으로
+      try { const v = JSON.parse(j); memStore[k] = v; return v; } catch (_) { return d; }
+    }
+    const old = legacyGet(k); // 예전 형식이 남아 있으면 읽어서 암호화 형식으로 옮김
+    if (old !== null) { try { const v = JSON.parse(old); store.set(k, v); rawDel('tkfm_' + k); return v; } catch (_) { rawDel('tkfm_' + k); } }
+    return d;
   },
   set(k, v) {
-    memStore[k] = v; const j = JSON.stringify(v);
-    try { localStorage.setItem('tkfm_' + k, j); } catch (e) {}
-    if (NATIVE) try { NATIVE.save('tkfm_' + k, j); } catch (e) {}
+    memStore[k] = v;
+    rawSet(encName(k), encVal(k, JSON.stringify(v)));
   },
 };
+// 처음 한 번: 예전 형식(그대로 보이는 값)을 모두 암호화 형식으로 옮기고 지움
+try { for (const k of SAVE_KEYS) store.get(k, undefined); } catch (_) {}
 // 앱이 업데이트를 확인하면 알려줌: { type: 'content' | 'apk', version, url, urlCn }
 let appUpdate = null;
 let updatedMsg = 0, updatedTo = null; // '업데이트 완료' 표시 (새 버전 적용하기로 다시 열린 직후 2초)
@@ -393,6 +440,7 @@ const I18N = {
   "'봇이지 뭐~' 획득 후 합체 전까지 종족별 판매는 전설 미만만 판매": ["After getting 'It's Just a Bot~', Sell by race only sells below Legendary until the merge", '「どうせボットでしょ~」獲得後、合体するまで種族別売却はレジェンド未満のみ', '获得「反正是人机啦~」后，合体前按种族出售仅出售传说以下', '獲得「反正是電腦啦~」後，合體前按種族出售僅出售傳說以下'],
   '앱 manifest 데이터 수정': ['Updated app manifest data', 'アプリのmanifestデータを修正', '修改应用manifest数据', '修改應用程式manifest資料'],
   '게임 결과/기록 창에서 필드 확대': ['Larger field view in Game results / Records', 'ゲーム結果・記録画面でフィールドを拡大', '游戏结果/记录界面中放大场地', '遊戲結果/記錄介面中放大場地'],
+  '저장 데이터 암호화 (기존 데이터는 자동 변환)': ['Save data is now encrypted (existing data converted automatically)', 'セーブデータを暗号化（既存データは自動変換）', '存档数据加密（现有数据自动转换）', '存檔資料加密（現有資料自動轉換）'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -2477,8 +2525,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.5'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 7;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.1.6'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 8;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2631,6 +2679,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.1.6', ['저장 데이터 암호화 (기존 데이터는 자동 변환)']],
   ['1.1.5', ['앱 manifest 데이터 수정', '게임 결과/기록 창에서 필드 확대']],
   ['1.1.4', ['보스 체력바가 캐릭터에 가려지지 않도록 수정', "'봇이지 뭐~' 획득 후 합체 전까지 종족별 판매는 전설 미만만 판매"]],
   ['1.1.3', ['메인 화면에 기록 추가 (최고 기록, 최근 10게임)', '게임 결과에 종족별 강화 레벨 표시', '증강 선택 창을 접은 상태에서 확률표 확인 가능', '스포트라이트 표시 개선 (캐릭터 위, 아래 칸 큰 캐릭터 뒤)', '리츠키 크기 소폭 감소', '메인 화면에 업데이트 내역 추가', '업데이트 적용 후 완료 텍스트 표시']],
