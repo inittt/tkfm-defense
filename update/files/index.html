@@ -139,7 +139,8 @@ const EPIC_DESC = [
 ];
 const RAR_DESC = ['단일 공격', '단일 공격', '단일 공격', '범위 공격', '단일 공격 + 특수능력',
   '범위 공격', '단일 공격 + 맵 전체 광역 피해(25%)'];
-const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+function maxStack() { return G && hasAug('limit') ? 7 : 5; } // 한 칸에 겹칠 수 있는 수 (오버 리미트: 7)
 function convertCost(u) { const n = (u.count || 1) - 1; return u.rar === 6 ? 1000 + 500 * n : 500 + 250 * n; } // 변환: 신화 500 + 250 × (겹친 수 - 1), 태초 1000 + 500 × (겹친 수 - 1)
 const NO_SELL = 4; // 이 레어도 이상은 판매 불가
 const RAR_TEXT_DARK = [true, false, false, true, true, false, false];
@@ -480,6 +481,28 @@ const I18N = {
   '게이타로보 합체 재료로 겹친 수가 가장 적은 전설 사용': ['3-In-1 Super Knight now uses the Legendary with the fewest stacks as material', 'ガッターロボの合体素材に重ねた数が最も少ないレジェンドを使用', '三合一全能侠合体时使用叠加数最少的传说作为材料', '三合一全能俠合體時使用疊加數最少的傳說作為材料'],
   '실버 등급 유닛 전용 증강: 공격력 3배·공속 증가 제거, 현재 체력 비례 데미지 추가': ['Silver unit-specific augments: removed ATK ×3 and attack speed bonus, added current-HP damage', 'シルバー等級のユニット専用増強:攻撃力3倍・攻撃速度増加を削除、現在HP比例ダメージを追加', '白银等级单位专属增强:移除攻击力3倍和攻速增加，新增当前生命比例伤害', '白銀等級單位專屬增強:移除攻擊力3倍和攻速增加，新增當前生命比例傷害'],
   '맹독 슬라임·정기 흡수 데미지 증가': ['Toxic Slime and Essence Drain damage increased', '猛毒スライム・精気吸収のダメージを増加', '剧毒史莱姆·吸取精气伤害提高', '劇毒史萊姆·吸取精氣傷害提高'],
+  '궁극기 강화+': ['Ultimate Boost+', '奥義強化+', '奥义强化+', '奧義強化+'],
+  '일반 공격 강화+': ['Basic Attack Boost+', '通常攻撃強化+', '普通攻击强化+', '普通攻擊強化+'],
+  '업그레이드!': ['Upgrade!', 'アップグレード!', '升级!', '升級!'],
+  '묻고 더블로 가!': ['Double or Nothing!', '倍プッシュだ!', '加倍下注!', '加倍下注!'],
+  '크리티컬': ['Critical', 'クリティカル', '暴击', '暴擊'],
+  '할인 쿠폰': ['Discount Coupon', '割引クーポン', '折扣券', '折扣券'],
+  '궁극기 배율 +1': ['Ultimate multiplier +1', '奥義倍率+1', '奥义倍率+1', '奧義倍率+1'],
+  '일반 공격 배율 +0.4': ['Basic attack multiplier +0.4', '通常攻撃倍率+0.4', '普通攻击倍率+0.4', '普通攻擊倍率+0.4'],
+  '랜덤 골드 증강 1개 획득': ['Gain 1 random Gold augment', 'ランダムなゴールド増強を1つ獲得', '获得1个随机黄金增强', '獲得1個隨機黃金增強'],
+  '랜덤 플래티넘 증강 1개 획득': ['Gain 1 random Platinum augment', 'ランダムなプラチナ増強を1つ獲得', '获得1个随机铂金增强', '獲得1個隨機白金增強'],
+  '보스 처치 보상 유닛을 2번 받음': ['Receive boss reward units twice', 'ボス撃破報酬のユニットを2回受け取る', '首领击败奖励单位领取2次', '首領擊敗獎勵單位領取2次'],
+  '모든 유닛 공격 시 60% 확률로 2배 데미지': ['All units deal double damage with 60% chance', '全ユニットの攻撃が60%の確率で2倍ダメージ', '所有单位攻击时有60%几率造成2倍伤害', '所有單位攻擊時有60%機率造成2倍傷害'],
+  '소환 비용 50% 감소': ['Summon cost -50%', '召喚コスト50%減少', '召唤费用减少50%', '召喚費用減少50%'],
+  '실버 증강 추가: 업그레이드!, 묻고 더블로 가!': ['New Silver augments: Upgrade!, Double or Nothing!', 'シルバー増強を追加:アップグレード!、倍プッシュだ!', '新增白银增强:升级!、加倍下注!', '新增白銀增強:升級!、加倍下注!'],
+  '골드 증강 추가: 궁극기 강화+, 일반 공격 강화+, 업그레이드!': ['New Gold augments: Ultimate Boost+, Basic Attack Boost+, Upgrade!', 'ゴールド増強を追加:奥義強化+、通常攻撃強化+、アップグレード!', '新增黄金增强:奥义强化+、普通攻击强化+、升级!', '新增黃金增強:奧義強化+、普通攻擊強化+、升級!'],
+  '스포트라이트는 플래티넘, 플딱이는 골드로 등급 변경': ['Spotlight moved to Platinum, Hardstuck Plat moved to Gold', 'スポットライトはプラチナ、プラチナ帯の住人はゴールドに等級変更', '聚光灯改为铂金，白金守门员改为黄金', '聚光燈改為白金，白金守門員改為黃金'],
+  '처형인': ['Executioner', '処刑人', '处刑人', '處刑人'],
+  '오버 리미트': ['Over Limit', 'オーバーリミット', '突破极限', '突破極限'],
+  '체력이 10% 이하가 된 보스를 즉시 처치': ['Instantly kills a boss once its HP drops to 10% or below', 'HPが10%以下になったボスを即座に倒す', '立即击杀生命降至10%以下的首领', '立即擊殺生命降至10%以下的首領'],
+  '한 칸에 겹칠 수 있는 유닛 수 5 → 7': ['Max units stacked per tile 5 → 7', '1マスに重ねられるユニット数 5 → 7', '每格可叠加单位数 5 → 7', '每格可疊加單位數 5 → 7'],
+  '플래티넘 증강 추가: 크리티컬, 할인 쿠폰, 처형인, 오버 리미트': ['New Platinum augments: Critical, Discount Coupon, Executioner, Over Limit', 'プラチナ増強を追加:クリティカル、割引クーポン、処刑人、オーバーリミット', '新增铂金增强:暴击、折扣券、处刑人、突破极限', '新增白金增強:暴擊、折扣券、處刑人、突破極限'],
+  '올인은 10라운드 증강 선택에서 등장하지 않음': ['All In no longer appears in the round 10 augment selection', 'オールインは10ラウンドの増強選択に出なくなりました', '梭哈不再出现在第10回合的增强选择中', '梭哈不再出現在第10回合的增強選擇中'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -842,8 +865,10 @@ const AUGS = [
   { id: 'card', t: 0, n: '명함충', d: '세 종족의 일반·희귀·영웅·전설 1개씩 획득 (총 12개)' },
   { id: 'head', t: 0, n: '시저의 머리', d: '모든 유닛 공격력 5% 증가, 사거리 +0.5' },
   { id: 'arm', t: 0, n: '시저의 팔', d: '모든 유닛 공속 5% 증가, 사거리 +0.5' },
+  { id: 'up1', t: 0, n: '업그레이드!', d: '랜덤 골드 증강 1개 획득' },
+  { id: 'double', t: 0, n: '묻고 더블로 가!', d: '보스 처치 보상 유닛을 2번 받음' },
   { id: 'leg', t: 0, n: '시저의 다리', d: '모든 유닛 방어관통 +5%p, 사거리 +0.5' },
-  { id: 'spot', t: 1, n: '스포트라이트', d: '랜덤 1칸을 강화 (유닛 공격력 ×2, 사거리 +1)' },
+  { id: 'spot', t: 2, n: '스포트라이트', d: '랜덤 1칸을 강화 (유닛 공격력 ×2, 사거리 +1)' },
   { id: 'pillar', t: 1, n: '응원봉', d: '옮길 수 있는 응원봉 생성 (주변 1칸 유닛 공격력 25% 증가, 공속 15% 증가)' },
   { id: 'interest', t: 1, n: '이자', d: '라운드 시작마다 보유 골드의 10% 획득 (최대 50)' },
   { id: 'bounty', t: 1, n: '현상금 사냥꾼', d: '보스 처치 골드 ×2' },
@@ -852,6 +877,9 @@ const AUGS = [
   { id: 'paljin', t: 1, n: '팔진도', d: '브리트니(인간) 하나당 아군 공격력 1% 증가', star: [1, 1] },
   { id: 'shizuka', t: 1, n: '정기 흡수', d: '시즈카(야인) 공격 시 적이 3% 확률로 즉사 (보스는 100% 확률로 현재 체력 0.09% 데미지)', star: [2, 1] },
   { id: 'samdo', t: 1, n: '하렘 왕국', d: '소환 비용 30 골드, 대신 강화 시 모든 종족 +1 (획득 시 가장 높은 강화 수치만큼 나머지 종족 강화)' },
+  { id: 'ult', t: 1, n: '궁극기 강화+', d: '궁극기 배율 +1' },
+  { id: 'basic', t: 1, n: '일반 공격 강화+', d: '일반 공격 배율 +0.4' },
+  { id: 'up2', t: 1, n: '업그레이드!', d: '랜덤 플래티넘 증강 1개 획득' },
   { id: 'lowrisk', t: 1, n: '로우리스크', d: '유닛 판매 가격 ×1.5' },
   { id: 'gamble', t: 2, n: '타짜', d: '전설 이상 유닛 확률 3배' },
   { id: 'doppel', t: 2, n: '메타몽', d: '복제 유닛 획득 (다른 유닛에 끌어다 놓으면 완전 복제)' },
@@ -859,7 +887,11 @@ const AUGS = [
   { id: 'revive', t: 2, n: '무효오오옷!', d: '게임 오버 시 1회 부활, 적 전멸, 랜덤 신화 유닛 하나와 500 골드 획득' },
   { id: 'sacrifice', t: 2, n: '올인', d: '필드의 모든 유닛을 제거하고 주종족 태초 1개 획득' },
   { id: 'master', t: 2, n: '샤타포스', d: '강화 비용 -50%' },
-  { id: 'dice', t: 2, n: '플딱이', d: '이후 등장하는 증강이 전부 플래티넘 등급으로 전환' },
+  { id: 'crit', t: 2, n: '크리티컬', d: '모든 유닛 공격 시 60% 확률로 2배 데미지' },
+  { id: 'coupon', t: 2, n: '할인 쿠폰', d: '소환 비용 50% 감소' },
+  { id: 'exec', t: 2, n: '처형인', d: '체력이 10% 이하가 된 보스를 즉시 처치' },
+  { id: 'limit', t: 2, n: '오버 리미트', d: '한 칸에 겹칠 수 있는 유닛 수 5 → 7' },
+  { id: 'dice', t: 1, n: '플딱이', d: '이후 등장하는 증강이 전부 플래티넘 등급으로 전환' },
   { id: 'stone', t: 2, n: '진화의 돌', d: '진화의 돌 획득 (다른 유닛에 끌어다 놓으면 같은 종족 상위 등급으로 전환)' },
   { id: 'judge', t: 2, n: '게이트 오브 바빌론', d: '10초마다 모든 적에게 가장 강한 유닛 공격력 ×3 피해 (방어 무시, 보스 50%)' },
 ];
@@ -905,7 +937,7 @@ const TOOL_INFO = {
   stone: { n: '진화의 돌', d: '다른 유닛 위에 끌어다 놓을 경우 승급', c: '#fbbf24' },
   pillar: { n: '응원봉', d: '주변 1칸 유닛 공격력 25% 증가, 공속 15% 증가', c: '#f87171' },
 };
-function summonCost() { return hasAug('samdo') ? 30 : BAL.summonCost; }
+function summonCost() { const c = hasAug('samdo') ? 30 : BAL.summonCost; return hasAug('coupon') ? Math.round(c / 2) : c; } // 할인 쿠폰: 50% 감소
 function rarP(q) { return RAR[q].p + (hasAug('gamble') ? GAMBLE_DELTA[q] : 0); }
 function mainRace() { // 주종족: 강화 수치 최고 → 보상용 가치 → 무작위 (보스 보상과 같은 규칙)
   const worth = r => G.grid.reduce((t, u) => t + (u && !u.tool && u.race === r ? 5 * Math.pow(2, u.rar) * u.count : 0), 0);
@@ -915,8 +947,9 @@ function mainRace() { // 주종족: 강화 수치 최고 → 보상용 가치 �
   cands = cands.filter((r, k) => vals[k] === mx);
   return cands[Math.floor(Math.random() * cands.length)];
 }
+function augAllowed(id) { return !(id === 'dice' && G.round >= 70) && !(id === 'sacrifice' && G.round < 40); } // 플딱이: 마지막 증강엔 의미 없음 · 올인: 10라운드엔 너무 강해서 제외
 function makeAugOffer(reroll, exclude) {
-  const avail = t => AUGS.filter(a => a.t === t && !G.augs.includes(a.id) && !(exclude || []).includes(a.id) && !(a.id === 'dice' && G.round >= 70));
+  const avail = t => AUGS.filter(a => a.t === t && !G.augs.includes(a.id) && !(exclude || []).includes(a.id) && augAllowed(a.id));
   const rt = Math.random(); let tier = hasAug('dice') ? 2 : reroll != null ? reroll : rt < 0.35 ? 0 : rt < 0.7 ? 1 : 2; // 실버 35 / 골드 35 / 플래티넘 30
   if (!avail(tier).length) tier = [0, 1, 2].find(t => avail(t).length);
   if (tier == null) { G.augPending = 0; return; }
@@ -939,6 +972,10 @@ function chooseAug(id) {
     const race = mainRace();
     for (let i = 0; i < 25; i++) if (G.grid[i] && !G.grid[i].tool) G.grid[i] = null;
     G.selected = -1; placeReward(race, 6);
+  }
+  if (id === 'up1' || id === 'up2') { // 업그레이드!: 한 단계 높은 등급에서 보유하지 않은 증강 하나 (겹치지 않게)
+    const t = id === 'up1' ? 1 : 2, pool = AUGS.filter(x => x.t === t && !G.augs.includes(x.id) && augAllowed(x.id));
+    if (pool.length) { const g = pool[Math.floor(Math.random() * pool.length)]; G.augPending++; chooseAug(g.id); showBanner(`업그레이드! → ${g.n}`, AUG_TIER[t].c, g.d.length > 26 ? AUG_TIER[t].n + ' 증강 획득' : g.d); }
   }
   if ((id === 'head' || id === 'arm' || id === 'leg') && hasAug('head') && hasAug('arm') && hasAug('leg')) {
     placeReward(0, 6, { special: 'maou' }); stat('maou', 1); showBanner('마왕 시저 강림!', '#ef4444', '머리·팔·다리를 모두 모았습니다');
@@ -1060,14 +1097,14 @@ function rollRarity() {
 }
 function placeUnit(race, rar, pref, extra) {
   // 같은 유닛이 있는 칸(5개 미만)에 우선 겹치고, 없으면 빈 칸 중 랜덤 (특수 유닛·도구는 겹치지 않음)
-  if (!extra) for (let i = 0; i < 25; i++) { const u = G.grid[i]; if (u && !u.tool && !u.special && u.race === race && u.rar === rar && u.count < 5) { u.count++; u.pop = 0.35; return i; } }
+  if (!extra) for (let i = 0; i < 25; i++) { const u = G.grid[i]; if (u && !u.tool && !u.special && u.race === race && u.rar === rar && u.count < maxStack()) { u.count++; u.pop = 0.35; return i; } }
   const empty = []; for (let i = 0; i < 25; i++) if (!G.grid[i]) empty.push(i);
   if (!empty.length) return -1;
   const i = pref >= 0 && !G.grid[pref] ? pref : empty[Math.floor(Math.random() * empty.length)];
   G.grid[i] = Object.assign({ race, rar, count: 1, cd: Math.random() * 0.3, hits: 0, skT: BAL.skillCd, pop: 0.35, atk: 0, face: 1 }, extra || {});
   return i;
 }
-function canPlace() { return G.grid.some(u => !u || u.count < 5); }
+function canPlace() { return G.grid.some(u => !u || u.count < maxStack()); }
 function fieldFull() { return G.grid.every(u => u); } // 25칸이 모두 차 있으면 소환·소환권 불가
 function announce(race, rar) {
   const nm = RACES[race].names[rar];
@@ -1133,9 +1170,9 @@ function doConvert(i) {
   const nr = others[Math.floor(Math.random() * 2)], rar = u.rar, from = u.race, cnt = u.count;
   u.race = nr; u.cd = Math.random() * 0.3; u.hits = 0; u.skT = BAL.skillCd; u.pop = 0.35; u.atk = 0;
   G.coins -= c; G.selected = i;
-  for (let j = 0; j < 25 && u.count > 0; j++) { // 같은 유닛이 있으면 바로 합침 (한 칸 최대 5)
-    const t = G.grid[j]; if (j === i || !isChar(t, nr, rar) || t.count >= 5) continue;
-    const mv = Math.min(u.count, 5 - t.count); t.count += mv; u.count -= mv; t.pop = 0.35; G.selected = j;
+  for (let j = 0; j < 25 && u.count > 0; j++) { // 같은 유닛이 있으면 바로 합침 (한 칸 최대 5, 오버 리미트 7)
+    const t = G.grid[j]; if (j === i || !isChar(t, nr, rar) || t.count >= maxStack()) continue;
+    const mv = Math.min(u.count, maxStack() - t.count); t.count += mv; u.count -= mv; t.pop = 0.35; G.selected = j;
   }
   if (u.count <= 0) G.grid[i] = null; else if (G.selected !== i) G.selected = -1;
   showBanner('변환 완료!', RAR[rar].c, `${RACES[from].names[rar]} → ${RACES[nr].names[rar]}${cnt > 1 ? ' ×' + cnt : ''}`); sfx('rare');
@@ -1155,6 +1192,7 @@ function grantBossReward() {
   // 보상용 가치(표기 없음): 일반 5부터 등급마다 2배 (5·10·20·40·80·160·320) × 겹친 수, 모든 등급 포함
   const rar = bossRewardRarity(G.round), race = mainRace();
   G.doors.push({ race, rar, state: 'closed', t: 0 }); // 가운데에 보상 문 등장 → 눌러서 열기
+  if (hasAug('double')) G.doors.push({ race: mainRace(), rar: bossRewardRarity(G.round), state: 'closed', t: 0 }); // 묻고 더블로 가!: 보상 한 번 더 (따로 뽑음)
   G.effects = []; G.shots = []; // 멈춘 화면에 남는 공격 이펙트 정리
   sfx('boss');
   return null;
@@ -1283,7 +1321,7 @@ function hit(m, dmg, pierce, pen) {
   if (dmgNum) { // 데미지 숫자: 맞을 때마다 따로 표시
     G.floats = G.floats || []; if (G.floats.length < 260) G.floats.push({ x: m.x + (Math.random() - 0.5) * 22, y: m.y - m.r - 6 - Math.random() * 8, v: dmg, t: 0, boss: m.boss });
   }
-  if (m.hp <= 0) killMonster(m);
+  if (m.hp <= 0 || (m.boss && hasAug('exec') && m.hp <= m.maxHp * 0.1)) killMonster(m); // 처형인: 체력 10% 이하 보스 즉시 처치
 }
 function fx(e) { G.effects.push(e); }
 function shotStyle(u) { // 캐릭터별 평타 투사체 모양
@@ -1326,9 +1364,12 @@ function unitAttack(i, u) {
   if (!target) return false;
   // 종족 특성
   let mult = 1, strong = false;
-  if (u.race === 0) { strong = true; mult = 2.6; }
-  else if (u.race === 1) { u.hits++; if (u.hits >= 4) { strong = true; mult = 3; u.hits = 0; } }
-  const base = rr.dmg * mult * R.atkMul * unitDmgMul(u) * u.count * augAtkMul(u, i);
+  const ultAdd = hasAug('ult') ? 1 : 0, basicMul = hasAug('basic') ? 1.4 : 1; // 궁극기 강화+ / 일반 공격 강화+
+  if (u.race === 0) { strong = true; mult = 2.6 + ultAdd; }
+  else if (u.race === 1) { u.hits++; if (u.hits >= 4) { strong = true; mult = 3 + ultAdd; u.hits = 0; } else mult = basicMul; }
+  else mult = basicMul;
+  const crit = hasAug('crit') && Math.random() < 0.6; // 크리티컬: 60% 확률로 2배
+  const base = rr.dmg * mult * R.atkMul * unitDmgMul(u) * u.count * augAtkMul(u, i) * (crit ? 2 : 1);
   // 에픽 특수능력: 평타 10회 후 다음 공격
   let special = false;
   if (u.rar === 4 && u.race === 0 && u.skT <= 0) { // 사탄이 여러 칸이어도 스킬은 하나만: 공유 쿨타임
@@ -1462,7 +1503,7 @@ function update(dt) {
     if (m.hitT > 0) m.hitT -= dt;
     if (m.poisonT > 0) { // 독: 방어 무시, 초당 현재 체력 5% (보스 0.5% → 상시 독이면 50초에 약 22%, 여러 개여도 독은 하나)
       m.poisonT -= dt; m.hp -= m.hp * (m.boss ? 0.005 : 0.05) * dt;
-      if (m.hp <= 0) { killMonster(m); continue; }
+      if (m.hp <= 0 || (m.boss && hasAug('exec') && m.hp <= m.maxHp * 0.1)) { killMonster(m); continue; }
     }
     if (m.stunT > 0) { m.stunT -= dt; continue; }
     let sp = m.speed;
@@ -2153,7 +2194,7 @@ function drawInfoPanel(border, title, tag, tagColor, rows) { // 아래쪽에 붙
   const x = 24, w = 672, lh = 30, lines = [];
   for (const [str, size, color, weight] of rows) for (const l of wrapLines(str, w - 44, size, weight)) lines.push([l, size, color, weight]);
   const step = lines.length > 3 ? lh : 32, h = 64 + step * (Math.max(2, lines.length) - 1) + 32;
-  const y = UPG_PANEL[1] + 160 - h;
+  const y = UPG_PANEL[1] + 160 - h; infoTop = y;
   ctx.fillStyle = 'rgba(14,15,32,0.92)'; rr(x, y, w, h, 16); ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = border; rr(x, y, w, h, 16); ctx.stroke();
   ctx.font = `900 24px ${FONTS}`; const tagW = Math.min(200, ctx.measureText(tag).width);
@@ -2362,9 +2403,10 @@ function drawSellBtn() {
     else button(b, `판매 +${sellValue(su)}`, { size: 20, c1: '#dc2626', c2: '#991b1b', border: '#fecaca' });
   }
 }
-function sellBtnRect(i) {
-  const [cx, cy] = cellCenter(i);
-  return [cx - 56, cy + CELL / 2 - 2, 112, 44];
+let infoTop = 9999; // 유닛 설명 창 윗변 (그린 프레임 기준)
+function sellBtnRect(i) { // 칸 아래, 설명 창과 겹치면 칸 위로
+  const [cx, cy] = cellCenter(i), y = cy + CELL / 2 - 2;
+  return [cx - 56, y + 44 + 4 > infoTop ? cy - CELL / 2 - 42 : y, 112, 44];
 }
 function drawField() {
   ctx.drawImage(fieldLayer, 0, 0);
@@ -2508,9 +2550,9 @@ function drawOverlays() {
 }
 
 /* ---------- 모달: 설정 / 게임오버 ---------- */
-const SET = { panel: [100, 330, 520, 680], close: [548, 346, 56, 56],
-  bgm: [250, 500, 320, 40], sfx: [250, 580, 320, 40], dmg: [400, 644, 170, 54],
-  retry: [140, 740, 210, 86], exit: [370, 740, 210, 86], resume: [200, 860, 320, 90] };
+const SET = { panel: [100, 360, 520, 540], close: [548, 376, 56, 56], // 여백을 줄인 배치
+  bgm: [250, 452, 280, 40], sfx: [250, 512, 280, 40], dmg: [400, 576, 170, 54], // 슬라이더는 100이 숫자와 겹치지 않게 짧게
+  retry: [140, 660, 210, 86], exit: [370, 660, 210, 86], resume: [200, 770, 320, 90] };
 function drawDmgToggle(b) { // 데미지 표기 on/off
   text('데미지 표기', 140, b[1] + b[3] / 2, 24, '#e5e7eb', 'left', 800);
   button(b, dmgNum ? 'ON' : 'OFF', { size: 26, c1: dmgNum ? '#16a34a' : '#3b3f6b', c2: dmgNum ? '#14532d' : '#262945' });
@@ -2522,7 +2564,7 @@ function drawSlider(b, v, label) {
   ctx.fillStyle = '#a78bfa'; rr(x, y + h / 2 - 8, Math.max(16, w * v), 16, 8); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + w * v, y + h / 2, 18, 0, 7); ctx.fill();
   ctx.strokeStyle = '#6d28d9'; ctx.lineWidth = 4; ctx.stroke();
-  text(String(Math.round(v * 100)), x + w + 28, y + h / 2, 20, '#c4b5fd', 'center', 700);
+  text(String(Math.round(v * 100)), x + w + 46, y + h / 2, 20, '#c4b5fd', 'center', 700);
 }
 function drawPanel(b, border) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, -DY, W, H + DY * 2);
@@ -2532,7 +2574,7 @@ function drawPanel(b, border) {
 }
 function drawSettings() {
   drawPanel(SET.panel, '#8b5cf6');
-  text('설정', 360, 385, 40, '#fff', 'center', 900, 5);
+  text('설정', 360, 404, 40, '#fff', 'center', 900, 5);
   button(SET.close, '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
   drawSlider(SET.bgm, vol.bgm, 'BGM');
   drawSlider(SET.sfx, vol.sfx, '효과음');
@@ -2585,9 +2627,10 @@ function drawResult(r) { // 게임 결과: 필드 모습 · 선택한 증강 · 
   text(`선택한 증강 (${augs.length})`, 46, ay + 12, 22, '#c4b5fd', 'left', 900, 3);
   if (!augs.length) text('선택한 증강이 없습니다', 360, ay + 70, 20, '#94a3b8', 'center', 700);
   { let y = ay + 32; // 증강은 최대 3개: 효과까지 전부, 길면 다음 줄로
+  const compact = augs.length > 3; // 업그레이드!로 4개 이상이면 이름만
   augs.forEach(id => {
     const a = AUG_BY[id]; if (!a) return; const T = AUG_TIER[a.t], x = 46, w = 628;
-    const lines = wrapLines(a.d, w - 28, 15, 600), rh = 42 + lines.length * 19;
+    const lines = compact ? [] : wrapLines(a.d, w - 28, 15, 600), rh = compact ? 38 : 42 + lines.length * 19;
     if (y + rh > RES.close[1] - 8) return;
     ctx.fillStyle = 'rgba(255,255,255,0.06)'; rr(x, y, w, rh, 10); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = T.c; rr(x, y, w, rh, 10); ctx.stroke();
@@ -2604,24 +2647,24 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.1.9'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 11;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.2.0'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 12;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
 function titleToast(msg, color) { titleMsg = { msg, color: color || '#fff', t: 1.8 }; }
 // 로비 설정
-const TSET = { panel: [90, 300, 540, 760], close: [560, 316, 56, 56], spd: [[160, 760, 120, 70], [300, 760, 120, 70], [440, 760, 120, 70]], dmg: [400, 862, 170, 54] };
-function langBtn(k) { return [118 + k * 98, 982, 88, 58]; }
+const TSET = { panel: [90, 360, 540, 580], close: [560, 376, 56, 56], spd: [[160, 638, 120, 70], [300, 638, 120, 70], [440, 638, 120, 70]], dmg: [400, 730, 170, 54] };
+function langBtn(k) { return [118 + k * 98, 850, 88, 58]; }
 function drawTitleSettings() {
   drawPanel(TSET.panel, '#8b5cf6');
-  text('설정', 360, 372, 40, '#fff', 'center', 900, 5);
+  text('설정', 360, 404, 40, '#fff', 'center', 900, 5);
   button(TSET.close, '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
-  text('언어', 360, 950, 24, '#e5e7eb', 'center', 800);
+  text('언어', 360, 822, 24, '#e5e7eb', 'center', 800);
   LANGS.forEach(([l, lab], k) => button(langBtn(k), lab, { size: 24, c1: LANG === l ? '#7c3aed' : '#3b3f6b', c2: LANG === l ? '#4c1d95' : '#262945', border: LANG === l ? '#c4b5fd' : null }));
   drawSlider(SET.bgm, vol.bgm, 'BGM');
   drawSlider(SET.sfx, vol.sfx, '효과음');
-  text('기본 배속', 360, 715, 26, '#e5e7eb', 'center', 800);
+  text('기본 배속', 360, 608, 26, '#e5e7eb', 'center', 800);
   const ds = store.get('defSpeed', 1);
   [1, 2, 4].forEach((v, k) => button(TSET.spd[k], `x${v}`, { size: 30, c1: ds === v ? '#7c3aed' : '#3b3f6b', c2: ds === v ? '#4c1d95' : '#262945', border: ds === v ? '#c4b5fd' : null }));
   drawDmgToggle(TSET.dmg);
@@ -2758,6 +2801,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.2.0', ['실버 증강 추가: 업그레이드!, 묻고 더블로 가!', '골드 증강 추가: 궁극기 강화+, 일반 공격 강화+, 업그레이드!', '플래티넘 증강 추가: 크리티컬, 할인 쿠폰, 처형인, 오버 리미트', '스포트라이트는 플래티넘, 플딱이는 골드로 등급 변경', '올인은 10라운드 증강 선택에서 등장하지 않음']],
   ['1.1.9', ["'무효오오옷!'으로 보스전에서 부활 시 보스 보상과 증강 선택이 나오도록 수정", '게이타로보 합체 재료로 겹친 수가 가장 적은 전설 사용', '실버 등급 유닛 전용 증강: 공격력 3배·공속 증가 제거, 현재 체력 비례 데미지 추가', '맹독 슬라임·정기 흡수 데미지 증가']],
   ['1.1.8', ['종족별 판매 설정이 판마다 초기화되도록 수정', '메인 화면 상단 UI 위치 조정']],
   ['1.1.7', ['태초 변환 비용 증가', '유닛 변환 시 같은 유닛이 있을 경우 즉시 겹쳐지도록 수정', '게이타로보 크기 조정', '종족별 판매 대상 선택 버튼 추가', "'봇이지 뭐~' 증강 옵션 롤백", "곱연산 증강 효과 표기를 'N% 증가'로 변경", '실버 등급 유닛 전용 증강에 사거리 +1 추가', '시저의 머리·팔·다리 증강에 모든 유닛 사거리 +0.5 추가', '기타 UI 수정']],
@@ -3137,7 +3181,7 @@ function endPointer(e, cancel) {
     if (ti >= 0 && ti !== d.from) {
       const a = G.grid[d.from], b = G.grid[ti];
       if (a.tool === 'copy' && b && !b.tool) { // 도플갱어: 대상과 똑같이 복제 → 겹칠 수 있으면 대상에 합침, 5개를 넘는 만큼만 따로 남김
-        const total = b.count * 2, keep = b.special ? b.count : Math.min(5, total), rest = total - keep;
+        const total = b.count * 2, keep = b.special ? b.count : Math.min(maxStack(), total), rest = total - keep;
         b.count = keep; b.pop = 0.4;
         G.grid[d.from] = rest > 0 ? Object.assign({}, b, { count: rest, cd: 0.3, pop: 0.4, atk: 0, hits: 0 }) : null;
         showBanner('복제!', '#a78bfa', `${unitName(b)}${b.count > 1 ? ' ×' + b.count : ''}`); sfx('rare'); return;
@@ -3147,7 +3191,7 @@ function endPointer(e, cancel) {
         showBanner('승급!', RAR[b.rar].c, `${RAR[b.rar - 1].n} → ${RAR[b.rar].n} · ${unitName(b)}`); sfx('rare'); return;
       }
       if (a.tool === 'stone' && b && !b.tool) { toast('태초·특수 유닛은 승급할 수 없습니다', '#f87171'); sfx('deny'); return; }
-      if (b && !a.tool && !b.tool && !a.special && !b.special && b.race === a.race && b.rar === a.rar && b.count + a.count <= 5) { b.count += a.count; b.pop = 0.3; G.grid[d.from] = null; }
+      if (b && !a.tool && !b.tool && !a.special && !b.special && b.race === a.race && b.rar === a.rar && b.count + a.count <= maxStack()) { b.count += a.count; b.pop = 0.3; G.grid[d.from] = null; }
       else { G.grid[ti] = a; G.grid[d.from] = b; a.pop = 0.2; }
       sfx('click');
     }
