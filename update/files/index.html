@@ -140,9 +140,19 @@ const EPIC_DESC = [
 const RAR_DESC = ['단일 공격', '단일 공격', '단일 공격', '범위 공격', '단일 공격 + 특수능력',
   '범위 공격', '단일 공격 + 맵 전체 광역 피해(25%)'];
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+function mergeSame(i) { // i칸 유닛을 같은 유닛이 있는 칸으로 바로 합침 (칸당 최대 maxStack). 합쳐진 칸 번호를 돌려줌
+  const u = G.grid[i]; if (!u || u.tool || u.special) return i;
+  let at = i;
+  for (let j = 0; j < 25 && u.count > 0; j++) {
+    const t = G.grid[j]; if (j === i || !t || t.tool || t.special || t.race !== u.race || t.rar !== u.rar || t.count >= maxStack()) continue;
+    const mv = Math.min(u.count, maxStack() - t.count); t.count += mv; u.count -= mv; t.pop = 0.35; at = j;
+  }
+  if (u.count <= 0) G.grid[i] = null; else at = i;
+  return at;
+}
 function maxStack() { return G && hasAug('limit') ? 7 : 5; } // 한 칸에 겹칠 수 있는 수 (오버 리미트: 7)
 function convertCost(u) { const n = (u.count || 1) - 1; return u.rar === 6 ? 1000 + 500 * n : 500 + 250 * n; } // 변환: 신화 500 + 250 × (겹친 수 - 1), 태초 1000 + 500 × (겹친 수 - 1)
-const NO_SELL = 4; // 이 레어도 이상은 판매 불가
+const NO_SELL = 5; // 이 레어도 이상은 판매 불가 (신화·태초, 대신 변환 가능)
 const RAR_TEXT_DARK = [true, false, false, true, true, false, false];
 const START_COINS = 100;
 const TICKET_TABLE = [[2, 50], [3, 40], [4, 10]]; // 50~60라운드: 영웅 50 / 전설 40 / 에픽 10
@@ -509,6 +519,10 @@ const I18N = {
   '할인 쿠폰: 유닛 판매 가격 50% 감소 추가': ['Discount Coupon: unit sell price -50% added', '割引クーポン:ユニット売却価格50%減少を追加', '折扣券:新增单位出售价格减少50%', '折扣券:新增單位出售價格減少50%'],
   '처형인: 일반 몬스터에도 적용': ['Executioner: now also applies to normal monsters', '処刑人:通常モンスターにも適用', '处刑人:对普通怪物也生效', '處刑人:對普通怪物也生效'],
   '크리티컬 데미지 숫자 빨간색으로 표시': ['Critical damage numbers shown in red', 'クリティカルのダメージ数値を赤色で表示', '暴击伤害数字以红色显示', '暴擊傷害數字以紅色顯示'],
+  '신화 이상은 판매할 수 없습니다': ['Mythic or higher cannot be sold', '神話以上は売却できません', '神话以上无法出售', '神話以上無法出售'],
+  '진화의 돌 사용 시 같은 유닛이 있으면 즉시 겹쳐지도록 수정': ['Evolution Stone: upgraded units now stack immediately with matching units', '進化の石の使用時、同じユニットがあれば即座に重なるよう修正', '使用进化石时若有相同单位会立即叠加', '使用進化石時若有相同單位會立即疊加'],
+  '에픽 유닛 개별 판매 가능': ['Epic units can now be sold individually', 'エピックユニットを個別に売却可能', '史诗单位可单独出售', '史詩單位可單獨出售'],
+  '오버 리미트 획득 시 같은 유닛을 즉시 7개까지 겹침': ['Over Limit: matching units stack up to 7 immediately when acquired', 'オーバーリミット獲得時、同じユニットを即座に7体まで重ねる', '获得突破极限时，相同单位立即叠加至7个', '獲得突破極限時，相同單位立即疊加至7個'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -975,6 +989,7 @@ function chooseAug(id) {
   if (id === 'pillar') placeReward(-1, -1, { tool: 'pillar' });
   if (id === 'doppel') placeReward(-1, -1, { tool: 'copy' });
   if (id === 'stone') placeReward(-1, -1, { tool: 'stone' });
+  if (id === 'limit') for (let i = 0; i < 25; i++) mergeSame(i); // 오버 리미트: 같은 유닛을 7씩 다시 묶음 (5,5,5 → 7,7,1)
   if (id === 'sacrifice') { // 주종족 태초 (유닛을 지우기 전에 주종족 판정)
     const race = mainRace();
     for (let i = 0; i < 25; i++) if (G.grid[i] && !G.grid[i].tool) G.grid[i] = null;
@@ -1149,7 +1164,7 @@ function doUpgrade(race) {
 function sellValue(u) { return Math.floor(RAR[u.rar].sell * (hasAug('lowrisk') ? 1.5 : 1) * (hasAug('coupon') ? 0.5 : 1)) * u.count; } // 할인 쿠폰: 판매가도 50% (소환·판매 무한 반복 방지)
 function doSell(i) {
   const u = G.grid[i]; if (!u || u.tool || u.special) return;
-  if (u.rar >= NO_SELL) { toast('에픽 이상은 판매할 수 없습니다', '#f87171'); sfx('deny'); return; }
+  if (u.rar >= NO_SELL) { toast('신화 이상은 판매할 수 없습니다', '#f87171'); sfx('deny'); return; }
   const v = sellValue(u); addCoins(v); G.grid[i] = null; G.selected = -1; stat('sell', v);
   sfx('sell'); toast(`+${v} 골드`, '#fde047');
 }
@@ -1177,11 +1192,7 @@ function doConvert(i) {
   const nr = others[Math.floor(Math.random() * 2)], rar = u.rar, from = u.race, cnt = u.count;
   u.race = nr; u.cd = Math.random() * 0.3; u.hits = 0; u.skT = BAL.skillCd; u.pop = 0.35; u.atk = 0;
   G.coins -= c; G.selected = i;
-  for (let j = 0; j < 25 && u.count > 0; j++) { // 같은 유닛이 있으면 바로 합침 (한 칸 최대 5, 오버 리미트 7)
-    const t = G.grid[j]; if (j === i || !isChar(t, nr, rar) || t.count >= maxStack()) continue;
-    const mv = Math.min(u.count, maxStack() - t.count); t.count += mv; u.count -= mv; t.pop = 0.35; G.selected = j;
-  }
-  if (u.count <= 0) G.grid[i] = null; else if (G.selected !== i) G.selected = -1;
+  const at = mergeSame(i); G.selected = G.grid[i] ? (at === i ? i : -1) : at; // 같은 유닛이 있으면 바로 합침
   showBanner('변환 완료!', RAR[rar].c, `${RACES[from].names[rar]} → ${RACES[nr].names[rar]}${cnt > 1 ? ' ×' + cnt : ''}`); sfx('rare');
 }
 // 보스 보상: 10·20라운드 확정 영웅, 30·40라운드 영웅~전설, 50·60라운드 영웅~에픽, 70라운드부터 에픽 확률 상승
@@ -2681,8 +2692,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.2.2'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 14;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.2.3'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 15;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2835,6 +2846,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.2.3', ['진화의 돌 사용 시 같은 유닛이 있으면 즉시 겹쳐지도록 수정', '에픽 유닛 개별 판매 가능', '오버 리미트 획득 시 같은 유닛을 즉시 7개까지 겹침']],
   ['1.2.2', ['할인 쿠폰: 유닛 판매 가격 50% 감소 추가', '처형인: 일반 몬스터에도 적용', '크리티컬 데미지 숫자 빨간색으로 표시']],
   ['1.2.1', ['실버 등급 유닛 전용 증강: 방어관통 100% 제거, 공격력 ×4 추가', '전체 증강 목록 UI 수정']],
   ['1.2.0', ['실버 증강 추가: 업그레이드!, 묻고 더블로 가!', '골드 증강 추가: 궁극기 강화+, 일반 공격 강화+, 업그레이드!', '플래티넘 증강 추가: 크리티컬, 할인 쿠폰, 처형인, 오버 리미트', '스포트라이트는 플래티넘, 플딱이는 골드로 등급 변경', '올인은 10라운드 증강 선택에서 등장하지 않음']],
@@ -3225,7 +3237,7 @@ function endPointer(e, cancel) {
         showBanner('복제!', '#a78bfa', `${unitName(b)}${b.count > 1 ? ' ×' + b.count : ''}`); sfx('rare'); return;
       }
       if (a.tool === 'stone' && b && !b.tool && !b.special && b.rar < 6) { // 승급석: 다음 등급으로 (태초까지)
-        b.rar++; b.pop = 0.4; G.grid[d.from] = null;
+        b.rar++; b.pop = 0.4; G.grid[d.from] = null; mergeSame(ti); // 같은 유닛이 있으면 바로 합침
         showBanner('승급!', RAR[b.rar].c, `${RAR[b.rar - 1].n} → ${RAR[b.rar].n} · ${unitName(b)}`); sfx('rare'); return;
       }
       if (a.tool === 'stone' && b && !b.tool) { toast('태초·특수 유닛은 승급할 수 없습니다', '#f87171'); sfx('deny'); return; }

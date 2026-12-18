@@ -1,6 +1,6 @@
 {
- "build": 14,
- "version": "1.2.2",
+ "build": 15,
+ "version": "1.2.3",
  "minApk": 2,
  "apk": {
   "code": 4,
@@ -113,8 +113,8 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "19cf7969e6b031509424a36aff276e8a00addd27e34d7f80a7138461f32b7ed3",
-   "size": 281840
+   "sha256": "a16c5be89b559255e5e24800ee0a733dbc49edd5ffb1d2efa291a5ec45534b86",
+   "size": 283680
   }
  }
 }
