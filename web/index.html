@@ -523,6 +523,7 @@ const I18N = {
   '진화의 돌 사용 시 같은 유닛이 있으면 즉시 겹쳐지도록 수정': ['Evolution Stone: upgraded units now stack immediately with matching units', '進化の石の使用時、同じユニットがあれば即座に重なるよう修正', '使用进化石时若有相同单位会立即叠加', '使用進化石時若有相同單位會立即疊加'],
   '에픽 유닛 개별 판매 가능': ['Epic units can now be sold individually', 'エピックユニットを個別に売却可能', '史诗单位可单独出售', '史詩單位可單獨出售'],
   '오버 리미트 획득 시 같은 유닛을 즉시 7개까지 겹침': ['Over Limit: matching units stack up to 7 immediately when acquired', 'オーバーリミット獲得時、同じユニットを即座に7体まで重ねる', '获得突破极限时，相同单位立即叠加至7个', '獲得突破極限時，相同單位立即疊加至7個'],
+  '에픽 유닛 판매 버튼이 표시되지 않던 문제 수정': ['Fixed the Sell button not appearing for Epic units', 'エピックユニットの売却ボタンが表示されない問題を修正', '修复史诗单位不显示出售按钮的问题', '修正史詩單位不顯示出售按鈕的問題'],
   '첫 출시': ['First release', '初リリース', '首次发布', '首次發布'],
   '판매': ['Sell', '売却', '出售', '出售'],
   '변환': ['Convert', '変換', '转换', '轉換'],
@@ -2430,7 +2431,7 @@ function drawSellBtn() {
   if (G.selected >= 0 && G.grid[G.selected] && !(drag && drag.active)) {
     const b = sellBtnRect(G.selected);
     const su = G.grid[G.selected];
-    if (su.rar === 4 || su.tool || su.special) { /* 에픽·도구·특수 유닛: 판매·변환 버튼 없음 */ }
+    if (su.tool || su.special) { /* 도구·특수 유닛: 판매·변환 버튼 없음 */ }
     else if (su.rar >= NO_SELL) { const cc = convertCost(su);
       button(b, `변환 -${cc}`, { size: 20, c1: G.coins >= cc ? '#7c3aed' : '#4b4560', c2: G.coins >= cc ? '#4c1d95' : '#2e2a3d', border: '#ddd6fe' }); }
     else button(b, `판매 +${sellValue(su)}`, { size: 20, c1: '#dc2626', c2: '#991b1b', border: '#fecaca' });
@@ -2692,8 +2693,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.2.3'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 15;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.2.4'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 16;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2846,6 +2847,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.2.4', ['에픽 유닛 판매 버튼이 표시되지 않던 문제 수정']],
   ['1.2.3', ['진화의 돌 사용 시 같은 유닛이 있으면 즉시 겹쳐지도록 수정', '에픽 유닛 개별 판매 가능', '오버 리미트 획득 시 같은 유닛을 즉시 7개까지 겹침']],
   ['1.2.2', ['할인 쿠폰: 유닛 판매 가격 50% 감소 추가', '처형인: 일반 몬스터에도 적용', '크리티컬 데미지 숫자 빨간색으로 표시']],
   ['1.2.1', ['실버 등급 유닛 전용 증강: 방어관통 100% 제거, 공격력 ×4 추가', '전체 증강 목록 UI 수정']],
@@ -3185,7 +3187,7 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   // 판매 버튼 우선
-  if (G.selected >= 0 && G.grid[G.selected] && G.grid[G.selected].rar !== 4 && !G.grid[G.selected].tool && !G.grid[G.selected].special && inRect(x, y, sellBtnRect(G.selected))) { pressed = 'sell'; sellPress = { sx: x, sy: y, below: G.selected + 5 < 25 ? G.selected + 5 : -1 }; return; }
+  if (G.selected >= 0 && G.grid[G.selected] && !G.grid[G.selected].tool && !G.grid[G.selected].special && inRect(x, y, sellBtnRect(G.selected))) { pressed = 'sell'; sellPress = { sx: x, sy: y, below: G.selected + 5 < 25 ? G.selected + 5 : -1 }; return; }
   for (let r = 0; r < 3; r++) for (let q = 0; q < 4; q++) { const b = bulkRect(r, q); if (inRect(x, y, b)) { pressed = b; pressed.bulk = r * 4 + q; return; } }
   for (const k of ['pause', 'speed', 'settings', 'upgrade', 'summon', 'ticket']) if (inRect(x, y, BTN[k])) { pressed = BTN[k]; if (k === 'summon') hold = { t: 0, n: 0, x, y }; return; }
   if (inRect(x, y, PROB_BTN)) { pressed = PROB_BTN; return; }
