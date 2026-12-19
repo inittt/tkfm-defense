@@ -1,6 +1,6 @@
 {
- "build": 16,
- "version": "1.2.4",
+ "build": 18,
+ "version": "1.3.0",
  "minApk": 2,
  "apk": {
   "code": 4,
@@ -73,8 +73,12 @@
    "size": 123094
   },
   "data/sprites/ec8b9ceca688ecb9b4.webp": {
-   "sha256": "bd1d27780d0298786e880751becc45b4439749619a0372e81549e36fbe79b959",
-   "size": 117624
+   "sha256": "5ace6e244e4dba342a1a94bbf1d6e7a11126abb82f14cd49d0e691ffe16095c0",
+   "size": 117636
+  },
+  "data/sprites/ec8ba0ecb69820ebafb8eb8298ec9a94ebafb8.webp": {
+   "sha256": "2ea6ea7e5c5d6469d6fb66ea727bf5b776b5d1d558f3a78e269ef5497734b920",
+   "size": 119400
   },
   "data/sprites/ec9584eba5b4ed8bb0ec9584.webp": {
    "sha256": "56bfb31b633bcc89b701fdcc37a6e6ae12a5c499d85277a9f2fe56dcefc7989f",
@@ -96,6 +100,10 @@
    "sha256": "fd6e7969c41fffa38c180885fbe1ec173d0894ffac741a5425cd5e4ba03a78a1",
    "size": 107236
   },
+  "data/sprites/eca081eab2a9ec9e9020eb8298eb8298.webp": {
+   "sha256": "7a304acf0416c6ab6958fb7ff43304768f9c4416e53846367f589e02b819b768",
+   "size": 135052
+  },
   "data/sprites/ed86a0ed8380eb9dbc.webp": {
    "sha256": "9ac232f263b7ae9dc8c15d8a5128257e96c5360c4a516be28914f5e8bdf7efe1",
    "size": 151898
@@ -113,8 +121,8 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "4af89a166be103166de99947968c958ea929eae307d3b1b22b56f4004af5a018",
-   "size": 284019
+   "sha256": "92c9861fcca737e0299341ab5f5f93cdaaa3a228369b1257fdd3dc091eaf235f",
+   "size": 288209
   }
  }
 }
