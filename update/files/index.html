@@ -584,6 +584,11 @@ const I18N = {
   '로그아웃하면 이 기기의 데이터는 초기화됩니다': ['Signing out resets this device\'s data', 'ログアウトするとこの端末のデータは初期化されます', '退出登录后本设备的数据将被重置', '登出後本裝置的資料將被重置'],
   '게임 데이터가 없는 계정으로 로그인 시 이 기기의 데이터가 저장됩니다': ['Signing in to an account with no game data saves this device\'s data to it', 'ゲームデータのないアカウントでログインすると、この端末のデータが保存されます', '登录没有游戏数据的账号时，会保存本设备的数据', '登入沒有遊戲資料的帳號時，會保存本裝置的資料'],
   '서버에 연결할 수 없어 로그아웃하지 못했습니다': ['Could not sign out: cannot connect to the server', 'サーバーに接続できないためログアウトできませんでした', '无法连接服务器，未能退出登录', '無法連線伺服器，未能登出'],
+  '서버 데이터와 동기화하기 전에 게임을 진행할 경우 해당 게임이 무효가 되던 오류 수정': ['Fixed a bug where a game played before syncing with the server was voided', 'サーバーデータとの同期前にプレイしたゲームが無効になる不具合を修正', '修复在与服务器数据同步前进行游戏时，该局游戏会作废的错误', '修復在與伺服器資料同步前進行遊戲時，該局遊戲會作廢的錯誤'],
+  '서버 확인이 끝난 뒤 게임이 시작되도록 변경': ['The game now starts after the server check finishes', 'サーバーの確認が終わってからゲームが始まるように変更', '改为在服务器确认完成后才开始游戏', '改為在伺服器確認完成後才開始遊戲'],
+  '종족별 강화 수치 표시': ['Show each race\'s upgrade level', '種族ごとの強化値を表示', '显示各种族的强化数值', '顯示各種族的強化數值'],
+  '스킨 미리보기에 공격 동작 추가': ['Skin previews now show the attack motion', 'スキンのプレビューに攻撃モーションを追加', '皮肤预览新增攻击动作', '造型預覽新增攻擊動作'],
+  '동기화 중...': ['Syncing...', '同期中...', '同步中...', '同步中...'],
   '팔진도: 브리트니 하나당 아군 공격력 1% → 0.5%': ['Eight Trigram Formation: Ally ATK per Britney 1% → 0.5%', '八陣図：ブリトニー1体につき味方攻撃力 1% → 0.5%', '八阵图：每个布兰妮的友方攻击力 1% → 0.5%', '八陣圖：每個布蘭妮的友方攻擊力 1% → 0.5%'],
   '계정 연동 시스템 추가': ['Added account sync system', 'アカウント連携システムを追加', '新增账号绑定系统', '新增帳號綁定系統'],
   '브리트니, 시즈카 스킨 추가': ['Added Britney and Shizuka skins', 'ブリトニー、静のスキンを追加', '新增布兰妮、静皮肤', '新增布蘭妮、靜造型'],
@@ -1716,6 +1721,10 @@ const SKIN_ITEMS = { // 캐릭터별 스킨 (sprite: SPRITE_DATA 이름)
 };
 function skinList(name) { return [{ id: 'skin_' + name + '_default', n: '기본' }].concat(SKIN_ITEMS[name] || []); }
 function equippedSkin(name) { return equip.skins[name] || 'skin_' + name + '_default'; }
+function previewFrame(sp) { // 스킨 미리보기: 대기 동작 2초 → 공격 동작 1번 반복
+  const af = sp.attack || 0, fd = 0.1, t = (performance.now() / 1000) % (2 + af * fd);
+  return t < 2 || !af ? Math.floor(t * 8) % sp.idle : sp.idle + Math.min(af - 1, Math.floor((t - 2) / fd));
+}
 function skinSprite(name) { const it = (SKIN_ITEMS[name] || []).find(x => x.id === equippedSkin(name)); return it && SPR[it.sprite] ? it.sprite : name; } // 장착한 스킨 그림 (없으면 기본)
 function itemPrice(it) { return it.price || SHOP_PRICE; }
 const WALL_IMG = {}; for (const k in (window.WALL_DATA || {})) { const im = new Image(); im.src = window.WALL_DATA[k]; WALL_IMG[k] = im; }
@@ -2200,6 +2209,14 @@ function drawCoins() {
 function drawBottom() {
   drawCoins();
   button(BTN.upgrade, '강화', { size: 28, sub: '종족 공격력 ↑', subSize: 18, subColor: '#c7d2fe', c1: upgradeOpen ? '#6366f1' : '#3b3f6b', c2: upgradeOpen ? '#3730a3' : '#262945' });
+  if (!upgradeOpen && !sellOpen && G.selected < 0 && !G.selBoss) { // 골드 위: 종족별 강화 수치 (마족·인간·아인, 종족 색 칩). 강화·판매 창이나 유닛·보스 정보창이 열리면 가려지므로 숨김
+    const [gx, gy, gw] = BTN.coins, cw = 56, gap = 8, x0 = gx + gw / 2 - (cw * 3 + gap * 2) / 2, cy = gy - 22;
+    for (let r = 0; r < 3; r++) {
+      const R = RACES[r], x = x0 + r * (cw + gap);
+      ctx.fillStyle = R.cell; rr(x, cy - 13, cw, 26, 8); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = R.line || R.edge; rr(x, cy - 13, cw, 26, 8); ctx.stroke();
+      text('+' + G.upg[r], x + cw / 2, cy + 1, 18, R.text, 'center', 900, 0);
+    }
+  }
   const full = fieldFull(), can = G.coins >= summonCost() && !full;
   button(BTN.summon, '소환', { size: 40, sub: full ? '필드 가득' : `${summonCost()} 골드`, subSize: 20, subColor: full ? '#fca5a5' : '#fde68a', c1: can ? '#f59e0b' : '#6b5a3a', c2: can ? '#b45309' : '#4a3e28', border: '#fde68a' });
   button(BTN.ticket, '판매', { size: 30, sub: '종족별 판매', subSize: 18, subColor: '#fecaca', c1: sellOpen ? '#dc2626' : '#3b3f6b', c2: sellOpen ? '#7f1d1d' : '#262945' });
@@ -2786,8 +2803,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.4.0'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 19;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.4.1'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 20;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2859,48 +2876,57 @@ function accApply(d) {
     for (const k in STATS) STATS[k] = 0; Object.assign(STATS, store.get('stats', {})); statsDirty = false;
   } finally { accApplying = false; }
 }
+// 서버 작업(업로드·확인)은 한 번에 하나씩 차례로: 동시에 돌면 서로의 상태를 덮어써서 방금 판 기록이 사라질 수 있음
+let accQ = Promise.resolve();
+function accRun(fn) { const p = accQ.then(fn, fn); accQ = p.catch(() => {}); return p; }
 // 진행 데이터가 바뀜 → 바로 올림 (같은 순간에 여러 항목이 바뀌면 한 번에). 게임 중에 바뀌는 통계(stats)·최고 라운드(best)는 올릴 이유가 아님: 게임 종료 때 젬과 같이 실림
+// dirty: 서버에 아직 확실히 올라가지 않은 변경이 있음 (업로드 성공이 확인될 때까지 유지). seq: 변경 번호 (보내는 사이에 또 바뀌었는지 확인)
 function accMark(k) {
   if (accApplying || !acct.token) return;
-  acct.dirty = true; acct.changedAt = Date.now(); accSave();
+  acct.dirty = true; acct.changedAt = Date.now(); acct.seq = (acct.seq || 0) + 1; accSave();
   if (k === 'stats' || k === 'best') return;
   if (!accTimer) accTimer = setTimeout(() => { accTimer = null; if (mode !== 'play') accUpload(false); }, 300); // 게임 중이면 다음 게임 종료·메인 화면 때 같이 올라감
 }
 { const set0 = store.set; store.set = function (k, v) { set0.call(store, k, v); if (SYNC_KEYS.includes(k)) accMark(k); }; }
 
-async function accUpload(force) {
-  if (!acct.token) return;
-  if (accSending) { accSending = 'again'; return; } // 보내는 중에 또 바뀌면 끝난 뒤 한 번 더
-  accSending = true;
-  const sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-  acct.sid = sid; acct.dirty = false; accSave(); // 보내는 중에 앱이 꺼져도 다음 실행 때 내 저장인지 sid로 알아봄
-  const r = await accReq('PUT', '/save', { data: JSON.stringify(accSnapshot(sid)), baseRev: acct.rev, force: !!force });
-  const again = accSending === 'again'; accSending = false;
-  if (r.success) { acct.rev = r.data.rev; acct.lastSync = Date.now(); accSave(); if (again || acct.dirty) accUpload(false); return; }
-  acct.dirty = true; accSave();
-  if (r.msg === 'AUTH') return accLost();
-  if (r.msg === 'CONFLICT') return accPull('conflict'); // 다른 기기에서 저장됨 → 시각 비교
+function accUpload(force) { return accRun(() => accUploadNow(force)); }
+async function accUploadNow(force) {
+  for (let tries = 0; tries < 3 && acct.token; tries++) {
+    accSending = true;
+    const seq = acct.seq || 0, sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    acct.sid = sid; accSave(); // 보내는 중에 앱이 꺼져도 다음 실행 때 내 저장인지 sid로 알아봄
+    const r = await accReq('PUT', '/save', { data: JSON.stringify(accSnapshot(sid)), baseRev: acct.rev, force: !!force });
+    accSending = false;
+    if (r.success) {
+      acct.rev = r.data.rev; acct.lastSync = Date.now(); if ((acct.seq || 0) === seq) acct.dirty = false; accSave();
+      if (!acct.dirty) return; force = false; continue; // 보내는 사이에 또 바뀌었으면 한 번 더
+    }
+    if (r.msg === 'AUTH') return accLost();
+    if (r.msg === 'CONFLICT') return accPullNow('conflict'); // 다른 기기에서 저장됨 → 시각 비교
+    return; // 연결 실패: dirty 그대로 두고 나중에 다시
+  }
 }
 function accWipe() { accApply(SYNC_DEF); acct.changedAt = 0; } // 기기 진행 데이터 초기화
 function accLost() { // 토큰 무효 (다른 곳에서 비밀번호 변경 등): 로그아웃 처리 + 기기 데이터 초기화
   accReset(); accWipe();
   if (mode === 'title') titleToast(accErrMsg('AUTH'), '#f87171');
 }
-// 서버 세이브 확인 (실행 시, 앱으로 돌아왔을 때, 저장 충돌 시, 지금 동기화). 양쪽이 다 바뀌었으면 마지막으로 플레이한 쪽을 씀
-async function accPull(reason) {
+// 서버 세이브 확인 (실행 시, 앱으로 돌아왔을 때, 저장 충돌 시). 양쪽이 다 바뀌었으면 마지막으로 플레이한 쪽을 씀
+function accPull(reason) { return accRun(() => accPullNow(reason)); }
+async function accPullNow(reason) {
   if (!acct.token) return;
   const r = await accReq('GET', '/save');
-  if (!r.success) { if (r.msg === 'AUTH') accLost(); else if (reason === 'manual') titleToast(accErrMsg(r.msg), '#f87171'); return; }
+  if (!r.success) { if (r.msg === 'AUTH') accLost(); return; }
   const srvRev = r.data.rev || 0, srv = accParse(r);
-  if (srvRev === acct.rev) { acct.lastSync = Date.now(); accSave(); if (acct.dirty) accUpload(false); else if (reason === 'manual') titleToast('동기화 완료', '#86efac'); return; }
-  if (srvRev < acct.rev || !srv) return accUpload(true); // 서버 쪽이 더 오래됨
-  if (srv.sid && srv.sid === acct.sid) { acct.rev = srvRev; acct.lastSync = Date.now(); accSave(); if (acct.dirty) accUpload(false); return; } // 지난번에 보낸 내 저장이 들어가 있음
-  if (acct.dirty && (acct.changedAt || 0) > (srv.at || 0)) { acct.rev = srvRev; accSave(); return accUpload(true); } // 이 기기를 더 나중에 플레이함 → 이 기기 데이터로 덮어씀
+  if (srvRev === acct.rev) { acct.lastSync = Date.now(); accSave(); if (acct.dirty) return accUploadNow(false); return; }
+  if (srvRev < acct.rev || !srv) return accUploadNow(true); // 서버 쪽이 더 오래됨
+  if (srv.sid && srv.sid === acct.sid) { acct.rev = srvRev; acct.lastSync = Date.now(); accSave(); if (acct.dirty) return accUploadNow(false); return; } // 지난번에 보낸 내 저장이 들어가 있음
+  if (acct.dirty && (acct.changedAt || 0) > (srv.at || 0)) { acct.rev = srvRev; accSave(); return accUploadNow(true); } // 이 기기를 더 나중에 플레이함 → 이 기기 데이터로 덮어씀
   accTake(srv, srvRev, true); // 다른 기기를 더 나중에 플레이함 → 받아 옴
 }
 function accTake(srv, rev, notify) {
   if (mode !== 'title') { accPendingApply = { srv, rev, notify }; return; } // 게임 중이면 메인 화면으로 돌아왔을 때 적용
-  accApply(srv); acct.rev = rev; acct.dirty = false; acct.sid = srv.sid || null; acct.changedAt = srv.at || 0; acct.lastSync = Date.now(); accSave();
+  accApply(srv); acct.rev = rev; acct.dirty = false; acct.seq = (acct.seq || 0) + 1; acct.sid = srv.sid || null; acct.changedAt = srv.at || 0; acct.lastSync = Date.now(); accSave();
   if (notify) titleToast('다른 기기의 진행 상황을 불러왔습니다', '#86efac');
 }
 async function accLogin(username, password) {
@@ -2931,9 +2957,8 @@ async function accLogout() { // 못 올린 진행이 있으면 먼저 올리고,
   accBusy = true;
   if (accTimer) { clearTimeout(accTimer); accTimer = null; }
   saveStats();
-  if (acct.dirty || accSending) {
-    while (accSending) await new Promise(z => setTimeout(z, 100));
-    if (acct.dirty) await accUpload(false);
+  if (acct.dirty) {
+    await accUpload(false);
     if (acct.dirty && acct.token) { accBusy = false; titleToast('서버에 연결할 수 없어 로그아웃하지 못했습니다', '#f87171'); return; } // 못 올린 진행을 잃지 않게
   }
   if (acct.token) accReq('POST', '/logout');
@@ -2941,10 +2966,16 @@ async function accLogout() { // 못 올린 진행이 있으면 먼저 올리고,
   titleToast('로그아웃되었습니다', '#e5e7eb');
 }
 // 실행 시·앱으로 돌아왔을 때 확인, 못 올린 것은 1분마다 다시 시도. 게임 중(play)에는 서버와 주고받지 않음: 메인 화면·결과 화면에서만
-let accPullLater = false, accRetryAt = 0;
-setTimeout(() => { if (acct.token) { if (mode === 'play') accPullLater = true; else accPull('launch'); } }, 1500);
+// 게임 시작 전에는 서버 확인이 끝나 있어야 함 (다른 기기에서 진행한 데이터를 받은 뒤에 플레이). 확인 중에 시작을 누르면 끝날 때까지 (최대 6초) 기다렸다 시작
+let accPullLater = false, accRetryAt = 0, accSynced = true, accStartWait = 0;
+function accCheck() { if (!acct.token) { accSynced = true; return; } accSynced = false; accPull('launch').finally(() => { accSynced = true; }); }
+if (acct.token) accCheck();
 setInterval(() => { if (acct.token && acct.dirty && !accSending && !accTimer && mode !== 'play') accUpload(false); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && acct.token) { if (mode === 'play') accPullLater = true; else accPull('launch'); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && acct.token) { if (mode === 'play') accPullLater = true; else accCheck(); } });
+function accTryStart() { // 시작 버튼: 서버 확인이 아직이면 기다림
+  if (acct.token && !accSynced) { accStartWait = performance.now(); return false; }
+  return true;
+}
 
 // 글자 입력칸: 캔버스 위에 진짜 입력칸을 겹쳐 띄움 (보이는 화면에서만)
 const ACC_FIELDS = {
@@ -3075,13 +3106,11 @@ function accAction(a) {
   if (a === 'out') { if (performance.now() < accLogoutArm) { accLogoutArm = 0; accLogout(); } else accLogoutArm = performance.now() + 3000; return; }
 }
 function accTitleTick() {
-  if (accPullLater) { accPullLater = false; if (acct.token) accPull('launch'); }
-  const now = performance.now(); // 게임 중에 미뤄 둔 저장: 메인 화면에서 올림 (실패하면 15초 뒤 다시)
-  if (acct.token && acct.dirty && !accSending && !accTimer && now > accRetryAt) { accRetryAt = now + 15000; accUpload(false); } // 게임 중에 앱으로 돌아왔던 경우: 메인 화면에서 확인 // 메인 화면 매 프레임: 게임 중에 받아 둔 다른 기기 데이터 적용 (그 사이 이 기기에서 더 나중에 플레이했으면 이 기기 데이터를 올림)
-  if (accPendingApply) {
-    const p = accPendingApply; accPendingApply = null;
-    if (acct.dirty && (acct.changedAt || 0) > (p.srv.at || 0)) { acct.rev = p.rev; accSave(); accUpload(true); } else accTake(p.srv, p.rev, p.notify);
-  }
+  const now = performance.now();
+  if (accPullLater) { accPullLater = false; accCheck(); } // 게임 중에 앱으로 돌아왔던 경우: 메인 화면에서 확인
+  if (acct.token && acct.dirty && !accSending && !accTimer && now > accRetryAt) { accRetryAt = now + 15000; accUpload(false); } // 게임 중에 미뤄 둔 저장: 메인 화면에서 올림 (실패하면 15초 뒤 다시) // 메인 화면 매 프레임: 게임 중에 받아 둔 다른 기기 데이터 적용 (그 사이 이 기기에서 더 나중에 플레이했으면 이 기기 데이터를 올림)
+  if (accPendingApply) { accPendingApply = null; accCheck(); } // 게임 중에 받은 결과는 그새 낡았을 수 있음: 메인 화면에서 새로 확인해서 판단
+  if (accStartWait && (accSynced || now - accStartWait > 6000)) { accStartWait = 0; if (mode === 'title' && !titlePanel) { newGame(); mode = 'play'; } }
 }
 // 도감
 const CDX = { panel: [24, 110, 672, 1060], close: [628, 124, 56, 56], back: [48, 128, 150, 52] };
@@ -3215,6 +3244,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.4.1', ['서버 데이터와 동기화하기 전에 게임을 진행할 경우 해당 게임이 무효가 되던 오류 수정', '서버 확인이 끝난 뒤 게임이 시작되도록 변경', '종족별 강화 수치 표시', '스킨 미리보기에 공격 동작 추가']],
   ['1.4.0', ['계정 연동 시스템 추가', '브리트니, 시즈카 스킨 추가', '팔진도: 브리트니 하나당 아군 공격력 1% → 0.5%']],
   ['1.3.0', ['나나, 미나요미 스킨 추가', '처형인: 처형 기준 체력 10% → 20%', '궁극기 강화+, 일반 공격 강화+ 배율을 유닛 정보창에 표시', '처형·즉사로 처치한 적에 빨간 X 표시']],
   ['1.2.4', ['에픽 유닛 판매 버튼이 표시되지 않던 문제 수정']],
@@ -3331,7 +3361,7 @@ function drawInventory() {
     ctx.save(); ctx.beginPath(); ctx.roundRect(x + 12, y + 12, w - 24, 160, 10); ctx.clip();
     if (it.theme) ctx.drawImage(getThemePreview(it.theme), FX, FY, FW, FW, x + 12, y + 12 + (160 - (w - 24)) / 2, w - 24, w - 24);
     else if (it.wall) drawWall(it.wall, x + 12, y + 12, w - 24, 160);
-    else { const g = ctx.createLinearGradient(0, y, 0, y + 172); g.addColorStop(0, '#171433'); g.addColorStop(1, '#0d0c1c'); ctx.fillStyle = g; ctx.fillRect(x + 12, y + 12, w - 24, 160); if (invTab === 'skin') { const sp = it.sprite || skinChar.sprite || skinChar.name; if (SPR[sp] && SPR[sp].ready) drawSprite(sp, Math.floor(performance.now() / 125) % SPR[sp].idle, x + w / 2, y + 164, skinChar.special === 'maou' ? 52 : 39, false, RAR[skinChar.rar].c); } }
+    else { const g = ctx.createLinearGradient(0, y, 0, y + 172); g.addColorStop(0, '#171433'); g.addColorStop(1, '#0d0c1c'); ctx.fillStyle = g; ctx.fillRect(x + 12, y + 12, w - 24, 160); if (invTab === 'skin') { const sp = it.sprite || skinChar.sprite || skinChar.name; if (SPR[sp] && SPR[sp].ready) drawSprite(sp, previewFrame(SPR[sp]), x + w / 2, y + 164, skinChar.special === 'maou' ? 52 : 39, false, RAR[skinChar.rar].c); } }
     if (!own) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x + 12, y + 12, w - 24, 160); text('🔒', x + w / 2, y + 92, 40, '#fff', 'center', 900); }
     ctx.restore();
     if (it.wall && own) drawEyeIcon(invEye(k)); // 전체화면 보기 (보유한 배경만)
@@ -3439,7 +3469,7 @@ function drawTitle(dt) {
   ctx.restore();
   const pulse = 1 + Math.sin(t * 4) * 0.03;
   ctx.save(); ctx.translate(360, 956); ctx.scale(pulse, pulse); ctx.translate(-360, -956);
-  button(TITLE_START, '게임 시작', { size: 44, c1: '#f59e0b', c2: '#b45309', border: '#fde68a' });
+  button(TITLE_START, accStartWait ? '동기화 중...' : '게임 시작', { size: 44, c1: '#f59e0b', c2: '#b45309', border: '#fde68a' });
   ctx.restore();
   if (best > 0) text(`최고 기록  ROUND ${best}`, 360, 864, 24, '#ffffff', 'center', 800, 5);
   drawTitleIconBtn(T_CODEX, 'book'); drawTitleIconBtn(T_INV, 'chest'); drawTitleIconBtn(T_ACH, 'trophy'); drawTitleIconBtn(T_REC, 'quill');
@@ -3646,7 +3676,7 @@ function endPointer(e, cancel) {
   }
   if (p.acct) { accAction(p.acct); return; }
   if (p === TSET.acct) { accOpen(); return; }
-  if (p === TITLE_START) { sfx('click'); newGame(); mode = 'play'; return; }
+  if (p === TITLE_START) { sfx('click'); if (accTryStart()) { newGame(); mode = 'play'; } return; }
   if (p === T_GEAR) { titlePanel = 'settings'; sfx('click'); return; }
   if (p === T_CODEX) { titlePanel = 'codex'; codexSel = null; sfx('click'); return; }
   if (p === T_INV) { titlePanel = 'inv'; buyConfirm = null; skinChar = null; sfx('click'); return; }
