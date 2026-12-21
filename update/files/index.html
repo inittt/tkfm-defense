@@ -85,7 +85,7 @@ function spriteOutline(sp, color) {
   o.globalCompositeOperation = 'destination-out'; o.drawImage(sp.sheet, 0, 0); // 몸 안쪽은 비우고 바깥 선만
   return (sp.outline[color] = out);
 }
-const SPR_SIZE = { '리츠키': 0.94, '로봇': 1.15, '신춘 미나요미': 1.1, '새신부 시즈카': 0.93, '신춘 리츠키': 0.94, '할로 퀸 살루시아': 1.15 }; // 로봇: 시저·아야네·사샤와 몸 높이를 맞춤 // 캐릭터별 크기 보정 (발 위치 기준)
+const SPR_SIZE = { '리츠키': 0.94, '로봇': 1.15, '신춘 미나요미': 1.1, '새신부 시즈카': 0.93, '신춘 리츠키': 0.94, '할로 퀸 살루시아': 1.25 }; // 로봇: 시저·아야네·사샤와 몸 높이를 맞춤 // 캐릭터별 크기 보정 (발 위치 기준)
 function drawSprite(n, fi, fx, fy, face, flip, glow) {
   const sp = SPR[n]; if (!sp || !sp.ready) return false;
   const k = face * (SPR_SIZE[n] || 1) / sp.ffw, P = SPR_PAD;
@@ -596,6 +596,8 @@ const I18N = {
   '인게임 상단에 빠른 재시작 버튼 추가': ['Added a quick restart button at the top of the game screen', 'ゲーム画面上部にクイック再開始ボタンを追加', '游戏画面顶部新增快速重新开始按钮', '遊戲畫面頂部新增快速重新開始按鈕'],
   '오버 리미트 : 최대 겹침 5 → 6, 필드 모든 유닛의 겹친 수 + 1': ['Over Limit: max stack 5 → 6, +1 stack for every unit on the field', 'オーバーリミット : 最大重ね数 5 → 6、フィールドの全ユニットの重ね数 + 1', '突破极限：最大叠加 5 → 6，场上所有单位叠加数 + 1', '突破極限：最大疊加 5 → 6，場上所有單位疊加數 + 1'],
   '사샤, 루루 이미지 수정': ['Updated Zaskia and Lulu images', 'サーシャ、ルルの画像を修正', '修改萨夏、露露的图像', '修改薩夏、露露的圖像'],
+  '신춘 리츠키, 할로 퀸 살루시아 : 기본 투사체로 변경': ['True Moon Ritsuki, Halloween Queen Salucia : changed to the default projectile', '新春凛月、おてんばセルシア : 基本の投射物に変更', '新春凛月、机灵古怪赛露西亚：改为基本投射物', '新春凜月、機靈古怪賽露西亞：改為基本投射物'],
+  '할로 퀸 살루시아 크기 조정': ['Adjusted Halloween Queen Salucia size', 'おてんばセルシアのサイズを調整', '调整机灵古怪赛露西亚的大小', '調整機靈古怪賽露西亞的大小'],
   '동기화 중...': ['Syncing...', '同期中...', '同步中...', '同步中...'],
   '팔진도: 브리트니 하나당 아군 공격력 1% → 0.5%': ['Eight Trigram Formation: Ally ATK per Britney 1% → 0.5%', '八陣図：ブリトニー1体につき味方攻撃力 1% → 0.5%', '八阵图：每个布兰妮的友方攻击力 1% → 0.5%', '八陣圖：每個布蘭妮的友方攻擊力 1% → 0.5%'],
   '계정 연동 시스템 추가': ['Added account sync system', 'アカウント連携システムを追加', '新增账号绑定系统', '新增帳號綁定系統'],
@@ -1003,6 +1005,7 @@ const CHAR_AUG = { mina: [2, 0], ulta: [1, 0], nana: [0, 0] }; // 일반 캐릭�
 const CHAR_AUG_HP = [0.0015, 0.0009, 0.0006]; // 마족(1.4초) 0.15% · 인간(0.85초) 0.09% · 야인(0.55초) 0.06%
 function hasAug(id) { return !!(G && G.augs && G.augs.includes(id)); }
 function isChar(u, race, rar) { return u && !u.tool && !u.special && u.race === race && u.rar === rar; }
+function ritsukiOwn(u) { return isChar(u, 1, 2) && skinSprite('리츠키') === '리츠키'; } // 리츠키 고유 이펙트(쿠나이·폭탄)는 기본 모습일 때만, 스킨은 기본 이펙트
 function charAug(u) { for (const k in CHAR_AUG) if (hasAug(k) && isChar(u, CHAR_AUG[k][0], CHAR_AUG[k][1])) return true; return false; }
 function starAug(u) { for (const a of AUGS) if (a.star && hasAug(a.id) && isChar(u, a.star[0], a.star[1])) return true; return false; }
 function pillarIdx() { return G.grid.findIndex(u => u && u.tool === 'pillar'); }
@@ -1429,8 +1432,8 @@ function fx(e) { G.effects.push(e); }
 function markX(m) { fx({ type: 'xmark', x: m.x, y: m.y, r: Math.max(15, m.r * 0.75), t: 0, dur: 0.7 }); } // 처형·즉사로 죽은 자리: 빨간 X가 점점 투명해짐
 function shotStyle(u) { // 캐릭터별 평타 투사체 모양
   if (u.tool || u.special) return null;
-  if (isChar(u, 1, 2)) return 'kunai';      // 리츠키: 쿠나이
-  if (isChar(u, 2, 2)) return 'arrow';      // 살루시아: 화살
+  if (ritsukiOwn(u)) return 'kunai';      // 리츠키: 쿠나이 (스킨이면 기본)
+  if (isChar(u, 2, 2) && skinSprite('살루시아') === '살루시아') return 'arrow';      // 살루시아: 화살 (스킨이면 기본)
   if (isChar(u, 2, 3)) return 'crescent';   // 란: 커지는 초승달 검기
   if (isChar(u, 2, 6)) return 'fireball';   // 사샤: 화염구
   if (isChar(u, 1, 6)) return 'lightsword'; // 아야네: 빛의 검
@@ -1531,7 +1534,7 @@ function unitAttack(i, u) {
       fx({ type: 'ring', x: tx, y: ty, r: 80, color: '#c4b5fd', t: 0, dur: 0.35, w: 4 });
       sfx('stun');
     }
-  } else if (strong && isChar(u, 1, 2)) { // 리츠키 궁극기: 동그란 폭탄 투척
+  } else if (strong && ritsukiOwn(u)) { // 리츠키 궁극기: 동그란 폭탄 투척 (스킨이면 기본 궁극기)
     G.shots.push({ x: ux, y: uy - 10, px: ux, py: uy - 10, tx, ty, target, area: false, color: col, r: 9, style: 'bomb', d0: Math.hypot(tx - ux, ty - uy + 10),
       onHit: (cx, cy, tg) => { applyHit(cx, cy, tg); fx({ type: 'burst', x: cx, y: cy, r: 46, color: '#f97316', t: 0, dur: 0.32 }); fx({ type: 'ring', x: cx, y: cy, r: 52, color: '#fde047', t: 0, dur: 0.3, w: 5 }); sfx('aoe'); } });
   } else if (strong) { // 궁극기: 레이저 (범위 공격이면 엄청 두꺼운 레이저)
@@ -2831,8 +2834,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.4.2'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 21;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.4.3'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 22;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -3272,6 +3275,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.4.3', ['신춘 리츠키, 할로 퀸 살루시아 : 기본 투사체로 변경', '할로 퀸 살루시아 크기 조정']],
   ['1.4.2', ['인게임 강화 표시에 주종족 표시', '인게임 상단에 빠른 재시작 버튼 추가', '오버 리미트 : 최대 겹침 5 → 6, 필드 모든 유닛의 겹친 수 + 1', '사탄 스킬이 보스를 우선 대상으로 하도록 수정', '리츠키, 살루시아 스킨 추가', '사샤, 루루 이미지 수정']],
   ['1.4.1', ['서버 데이터와 동기화하기 전에 게임을 진행할 경우 해당 게임이 무효가 되던 오류 수정', '서버 확인이 끝난 뒤 게임이 시작되도록 변경', '종족별 강화 수치 표시', '스킨 미리보기에 공격 동작 추가']],
   ['1.4.0', ['계정 연동 시스템 추가', '브리트니, 시즈카 스킨 추가', '팔진도: 브리트니 하나당 아군 공격력 1% → 0.5%']],
