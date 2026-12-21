@@ -1,6 +1,6 @@
 {
- "build": 20,
- "version": "1.4.1",
+ "build": 21,
+ "version": "1.4.2",
  "minApk": 2,
  "apk": {
   "code": 4,
@@ -25,8 +25,8 @@
    "size": 136646
   },
   "data/sprites/eba3a8eba3a8.webp": {
-   "sha256": "4d0e8d15ac9c62365ca3a71d6cbcaa09987cc55c94cb3a3b34c4741d563e9ccc",
-   "size": 124344
+   "sha256": "e52dcc98dc9dd57c84217acc6ebfc6841d6876df139089dd3ffabb199d8a157a",
+   "size": 123456
   },
   "data/sprites/eba6acecb8a0ed82a4.webp": {
    "sha256": "1a073528bcefba204d4576361293a236efe614a2652bec61b60748f478ba1554",
@@ -53,8 +53,8 @@
    "size": 127654
   },
   "data/sprites/ec82acec83a4.webp": {
-   "sha256": "f0bbc6723993fb9ce0186ca6cda9bf0cf6e5fac7e561d216fe0221f256bcc1bf",
-   "size": 132926
+   "sha256": "eaaee36ab34427017d91d729be27757f4aded0d7c284e5a1c3400126521634ea",
+   "size": 132558
   },
   "data/sprites/ec82aced8384.webp": {
    "sha256": "2fac08059965b20bb34b5699fb141c8d2056e40636c3b779e5b68b389ef0aa48",
@@ -79,6 +79,10 @@
   "data/sprites/ec8b9ceca688ecb9b4.webp": {
    "sha256": "5ace6e244e4dba342a1a94bbf1d6e7a11126abb82f14cd49d0e691ffe16095c0",
    "size": 117636
+  },
+  "data/sprites/ec8ba0ecb69820eba6acecb8a0ed82a4.webp": {
+   "sha256": "2730ad89f8e8c25d1cdca0d78b0306db973206639e6bab25a94a294f8ee64e4a",
+   "size": 125028
   },
   "data/sprites/ec8ba0ecb69820ebafb8eb8298ec9a94ebafb8.webp": {
    "sha256": "2ea6ea7e5c5d6469d6fb66ea727bf5b776b5d1d558f3a78e269ef5497734b920",
@@ -116,6 +120,10 @@
    "sha256": "9ac232f263b7ae9dc8c15d8a5128257e96c5360c4a516be28914f5e8bdf7efe1",
    "size": 151898
   },
+  "data/sprites/ed95a0eba19c20ed80b820ec82b4eba3a8ec8b9cec9584.webp": {
+   "sha256": "7caa171258212c423f4086d73859c33105b997be423c782c082ad3da108e7968",
+   "size": 109384
+  },
   "data/walls/31.jpg": {
    "sha256": "80b56afefb59220d228e74ab9d52ffa9155176b118271c01681dd046326c79ad",
    "size": 169975
@@ -129,8 +137,8 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "fc33637e9a3e5e6e0ff57792d5e6c9af3ffe31eca471c5253c9015d225935ea7",
-   "size": 324344
+   "sha256": "3458e747273be194004a30c7ae5145553d3193be7bb76e62a45239eceea8e55d",
+   "size": 329786
   }
  }
 }
