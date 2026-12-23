@@ -1,6 +1,6 @@
 {
- "build": 22,
- "version": "1.4.3",
+ "build": 23,
+ "version": "1.4.4",
  "minApk": 2,
  "apk": {
   "code": 4,
@@ -44,9 +44,13 @@
    "sha256": "6172865d92ff9f9f3da00f82832c54044c32fb15cd37b9407b216eb24a4ab6bb",
    "size": 133014
   },
+  "data/sprites/ebb094eb9e8ceab3bc20ed8c8ceb8f84eba5bc20ed8380eab3a020eb9e80.webp": {
+   "sha256": "16d3cfe115e3e0667c4fb3d4a520afef3dc23023f9316b53b996e14fd9f42293",
+   "size": 155512
+  },
   "data/sprites/ebb094ec958c.webp": {
-   "sha256": "8bc2db685e726482b568c6fc1f4461f1973975c364e940e972fd03870c1b8618",
-   "size": 143348
+   "sha256": "b04ea1bc8dce81ea6aff37cfa21e25fd4b92a36fd180b7da193b8d843e62c484",
+   "size": 142860
   },
   "data/sprites/ebb88ceba6aced8ab8eb8b88.webp": {
    "sha256": "24669595fdb2c372064373fe5ad51a16e5c72ae688df2050da0a1af8aa86ffbc",
@@ -63,6 +67,10 @@
   "data/sprites/ec82b4eba3a8ec8b9cec9584.webp": {
    "sha256": "3d1ecc6624cdf445a5c17d4f678e1f824fd62fc3ece4934d586aaef0b83cdc03",
    "size": 113678
+  },
+  "data/sprites/ec8388ec8ba0ebb68020ebb094ec958c.webp": {
+   "sha256": "682aea5aae7f674776e99f53098cef91d60cc9fb9b17532bdb75394dc7a0c522",
+   "size": 171034
   },
   "data/sprites/ec8388ec8ba0ebb68020ec8b9ceca688ecb9b4.webp": {
    "sha256": "4b876a7c74e15f64899b1b16c67bf16a2ccb62e0a8e17d5a962ee7a8855a436a",
@@ -100,6 +108,10 @@
    "sha256": "e7db032d55fbe62136bd64d7b16ffb71d0724a522c1f871e7a72aeafc29e7710",
    "size": 90948
   },
+  "data/sprites/ec9594ed9d91ec9d9820ec82b0ed838020ec9584ec9db4ecb9b4.webp": {
+   "sha256": "67707c8cdbdbe4e8d063b215d7221e30e383cdbc479cc8eb70152a100003761d",
+   "size": 151358
+  },
   "data/sprites/ec9ab8ed8380.webp": {
    "sha256": "8809198d991fb0c02d3c7a59582f2253c6290b447cda53da66031ad02b934f8d",
    "size": 129492
@@ -107,6 +119,10 @@
   "data/sprites/ec9db4ebb894eba6acec8aa4.webp": {
    "sha256": "fd6e7969c41fffa38c180885fbe1ec173d0894ffac741a5425cd5e4ba03a78a1",
    "size": 107236
+  },
+  "data/sprites/ec9db4ec8381ed959c20eb8298eb9dbc20eba3a8eba3a8.webp": {
+   "sha256": "05d76449f052a51091207edab3bba5f915dba53a8d77efb2afef300988a7a858",
+   "size": 123916
   },
   "data/sprites/eca081eab2a9ec9e9020eb8298eb8298.webp": {
    "sha256": "7a304acf0416c6ab6958fb7ff43304768f9c4416e53846367f589e02b819b768",
@@ -137,8 +153,8 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "e45797f15f994cbff558f0a14483d0ac7a46874407867384371c6369885bc457",
-   "size": 330823
+   "sha256": "806f0682b5eeb55bc646ab58bafe78cdd4a4b44a7226f3099905d8e6795c18da",
+   "size": 334045
   }
  }
 }
