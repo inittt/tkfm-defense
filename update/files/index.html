@@ -559,6 +559,7 @@ const I18N = {
   '궁극기(x{0})': ['Ultimate(x{0})', '必殺技(x{0})', '大招(x{0})', '大招(x{0})'],
   '일반공격{0}(x{1})': ['{0} Basic(x{1})', '通常攻撃{0}(x{1})', '普攻{0}(x{1})', '普攻{0}(x{1})'],
   '일반공격(x{0})': ['Basic attack(x{0})', '通常攻撃(x{0})', '普通攻击(x{0})', '普通攻擊(x{0})'],
+  '연동 시 데이터가 초기화되던 오류 수정': ['Fixed data being reset when linking an account', 'アカウント連携時にデータが初期化される不具合を修正', '修复关联账号时数据被重置的问题', '修正連結帳號時資料被重置的問題'],
   '타이틀 화면 추가': ['Added a title screen', 'タイトル画面を追加', '新增标题画面', '新增標題畫面'],
   '공식 앱·웹에서만 로그인·동기화 가능': ['Log in and sync only from the official app or website', '公式アプリ・ウェブでのみログイン・同期可能', '仅可在官方应用或网页上登录和同步', '僅可在官方應用程式或網頁上登入與同步'],
   '{0} 계정으로 로그인': ['Log in as {0}', '{0} でログイン', '以 {0} 登录', '以 {0} 登入'],
@@ -2899,8 +2900,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.4.7'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 26;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.4.8'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 27;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -3163,13 +3164,14 @@ async function accLogin(username, password) {
   const srv = accParse(s), rev = s.data.rev || 0;
   accFinish(r.data, srv, rev);
 }
-function accFinish(d, srv, rev) { // 로그인 확정: 계정 데이터로 바꿈. 계정이 비었으면 새로 시작 (오프라인 데이터는 계정에 올리지 않음)
+function accFinish(d, srv, rev) { // 로그인 확정: 계정에 세이브가 있으면 계정 데이터로, 비었으면 지금 기기 데이터를 계정에 올림
+  // (계정 복사 방지는 '로그인 상태에서 오프라인 플레이 시 초기화'와 '로그아웃 시 초기화'로 충분: 로그인했던 기기의 오프라인 데이터는 늘 새것)
   acct = { token: d.token, name: d.name, rev, dirty: false, sid: null, lastSync: 0, changedAt: 0 }; accSave();
   accOffline = false;
   if (activeProfile !== 'account') { store.set(PROFILE_KEY[activeProfile], profileGrab()); activeProfile = 'account'; store.set('profile', 'account'); }
   accView = 'in'; accClearInputs(); titleToast(`${accNm(d.name)} 님, 로그인되었습니다`, '#86efac');
   if (mode === 'launch') { titlePanel = null; accHideInputs(); accOffline = false; mode = 'title'; } // 시작 화면에서 로그인함 → 메인 화면으로
-  if (srv) accTake(srv, rev, false); else { accApply(SYNC_DEF); accUpload(true); }
+  if (srv) accTake(srv, rev, false); else accUpload(true); // 빈 계정: 이 기기 데이터가 계정 데이터가 됨
 }
 async function accRegister(f) {
   accBusy = true; accErr = '';
@@ -3494,6 +3496,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.4.8', ['연동 시 데이터가 초기화되던 오류 수정']],
   ['1.4.7', ['타이틀 화면 추가', '공식 앱·웹에서만 로그인·동기화 가능']],
   ['1.4.6', ['시저, 토타라, 이블리스, 아야네, 사샤 스킨 추가']],
   ['1.4.5', ['5라운드 미만에서 끝난 게임은 젬 지급·누적 게임 수에서 제외', '100라운드 이상 도달 시 젬 2배 획득', '사탄, 무엘라, 아르티아 스킨 추가', '스킨 목록에 보유 스킨 수 / 전체 스킨 수 표시', '최고 기록과 라운드·처치 수가 같으면 최신 기록으로 갱신']],
