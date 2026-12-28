@@ -559,10 +559,13 @@ const I18N = {
   '궁극기(x{0})': ['Ultimate(x{0})', '必殺技(x{0})', '大招(x{0})', '大招(x{0})'],
   '일반공격{0}(x{1})': ['{0} Basic(x{1})', '通常攻撃{0}(x{1})', '普攻{0}(x{1})', '普攻{0}(x{1})'],
   '일반공격(x{0})': ['Basic attack(x{0})', '通常攻撃(x{0})', '普通攻击(x{0})', '普通攻擊(x{0})'],
+  '설정 창 ui 위치 수정': ['Fixed the settings window position', '設定ウィンドウの位置を修正', '修正设置窗口的位置', '修正設定視窗的位置'],
+  '연동 피해 의심 계정에 젬 보상 완료': ['Gems sent to accounts likely affected by the linking issue', '連携不具合の影響が疑われるアカウントにジェムを補償しました', '已向疑似受关联问题影响的账号发放宝石补偿', '已向疑似受連結問題影響的帳號發放寶石補償'],
   '연동 시 데이터가 초기화되던 오류 수정': ['Fixed data being reset when linking an account', 'アカウント連携時にデータが初期化される不具合を修正', '修复关联账号时数据被重置的问题', '修正連結帳號時資料被重置的問題'],
   '타이틀 화면 추가': ['Added a title screen', 'タイトル画面を追加', '新增标题画面', '新增標題畫面'],
   '공식 앱·웹에서만 로그인·동기화 가능': ['Log in and sync only from the official app or website', '公式アプリ・ウェブでのみログイン・同期可能', '仅可在官方应用或网页上登录和同步', '僅可在官方應用程式或網頁上登入與同步'],
   '{0} 계정으로 로그인': ['Log in as {0}', '{0} でログイン', '以 {0} 登录', '以 {0} 登入'],
+  'tenkaassist 서버와 계정을 공유합니다': ['Your account is shared with the tenkaassist server', 'tenkaassist サーバーとアカウントを共有します', '与 tenkaassist 服务器共用账号', '與 tenkaassist 伺服器共用帳號'],
   '타이틀로 돌아가기': ['Back to title', 'タイトルに戻る', '返回标题', '返回標題'],
   '오프라인은 계정과 별개의 새 데이터로 시작합니다': ['Offline play starts with new data, separate from your account', 'オフラインはアカウントとは別の新しいデータで始まります', '离线游玩将使用与账号无关的新数据开始', '離線遊玩將使用與帳號無關的新資料開始'],
   '계정 데이터는 다시 로그인하면 돌아옵니다': ['Your account data comes back when you log in again', 'アカウントのデータは再ログインすると戻ります', '重新登录后账号数据会恢复', '重新登入後帳號資料會恢復'],
@@ -2900,8 +2903,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.4.8'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 27;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.4.9'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 28;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -2996,7 +2999,12 @@ function titleToast(msg, color) { titleMsg = { msg, color: color || '#fff', t: 1
 // 로비 설정
 const TSET = { panel: [90, 360, 540, 764], toLaunch: [200, 1034, 320, 64], close: [560, 376, 56, 56], spd: [[160, 638, 120, 70], [300, 638, 120, 70], [440, 638, 120, 70]], dmg: [400, 730, 170, 54] };
 function langBtn(k) { return [118 + k * 98, 850, 88, 58]; }
+const TSET_OFF = TSET.panel[1] + TSET.panel[3] / 2 - 640; // 창이 길어져 아래로 치우친 만큼 위로 (화면 가운데)
 function drawTitleSettings() {
+  ctx.save(); ctx.translate(0, -TSET_OFF);
+  try { drawTitleSettingsBody(); } finally { ctx.restore(); }
+}
+function drawTitleSettingsBody() {
   drawPanel(TSET.panel, '#8b5cf6');
   text('설정', 360, 404, 40, '#fff', 'center', 900, 5);
   button(TSET.close, '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
@@ -3070,6 +3078,7 @@ function accSnapshot(sid) {
 }
 function accLocalFresh() { return gems === 0 && best === 0 && owned.length === 0 && STATS.games === 0; } // 이 기기에 진행 기록이 없음
 function accApply(d) {
+  d = JSON.parse(JSON.stringify(d)); // 복사본으로 (SYNC_DEF나 보관된 데이터와 같은 객체를 쓰면, 이후 변경이 그쪽까지 바뀜)
   accApplying = true;
   try {
     for (const k of SYNC_KEYS) store.set(k, d[k] === undefined || d[k] === null ? SYNC_DEF[k] : d[k]);
@@ -3114,7 +3123,7 @@ function accWipe() { accApply(SYNC_DEF); acct.changedAt = 0; } // 기기 진행 
    오프라인 데이터는 계정에 올라가지 않고, 계정으로 돌아오면 계정 데이터(서버에 저장된 것)로 바뀜 */
 let activeProfile = store.get('profile', null) || (acct.token ? 'account' : 'offline');
 const PROFILE_KEY = { account: 'saveAcct', offline: 'saveOffline' };
-function profileGrab() { saveStats(); const d = {}; for (const k of SYNC_KEYS) d[k] = store.get(k, SYNC_DEF[k]); return d; }
+function profileGrab() { saveStats(); const d = {}; for (const k of SYNC_KEYS) d[k] = store.get(k, SYNC_DEF[k]); return JSON.parse(JSON.stringify(d)); } // 복사본 (지금 쓰는 STATS 등과 같은 객체를 넘기지 않게)
 function useProfile(p) {
   if (activeProfile === p) return;
   store.set(PROFILE_KEY[activeProfile], profileGrab()); // 지금 쓰던 묶음을 보관
@@ -3283,6 +3292,7 @@ function drawAcct() {
   button(accCloseRect(), '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
   if (accView === 'login' || accView === 'reg') button(ACC.back, '← 뒤로', { size: 20, c1: '#4b4f7a', c2: '#2a2c4a' });
   if (bare) {
+    text('tenkaassist 서버와 계정을 공유합니다', 360, 428, 19, '#94a3b8', 'center', 700, 0, 540);
     button(ACC.login, '로그인', { size: 32, c1: '#0891b2', c2: '#155e75', border: '#67e8f9' });
     button(ACC.reg, '회원가입', { size: 32 });
   } else if (accView === 'home') {
@@ -3496,6 +3506,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.4.9', ['연동 피해 의심 계정에 젬 보상 완료', '설정 창 ui 위치 수정']],
   ['1.4.8', ['연동 시 데이터가 초기화되던 오류 수정']],
   ['1.4.7', ['타이틀 화면 추가', '공식 앱·웹에서만 로그인·동기화 가능']],
   ['1.4.6', ['시저, 토타라, 이블리스, 아야네, 사샤 스킨 추가']],
@@ -3797,6 +3808,7 @@ cv.addEventListener('pointerdown', e => {
   if (mode === 'title') {
     if (titlePanel === 'acct') { accDown(x, y); return; }
     if (titlePanel === 'settings') {
+      y += TSET_OFF;
       for (const k of ['bgm', 'sfx']) { const b = SET[k]; if (x >= b[0] - 24 && x <= b[0] + b[2] + 24 && y >= b[1] - 10 && y <= b[1] + b[3] + 10) { sliderDrag = k; setSlider(k, x); return; } }
       if (inRect(x, y, TSET.close)) pressed = TSET.close;
       if (inRect(x, y, TSET.dmg)) pressed = TSET.dmg;
@@ -3893,6 +3905,7 @@ function endPointer(e, cancel) {
   const held = hold && hold.n > 0; hold = null;
   let [x, y] = toLogical(e);
   if (mode !== 'play' || settingsOpen || probOpen || augListOpen || (G && G.augOffer)) y -= DY / 2;
+  if (mode === 'title' && titlePanel === 'settings') y += TSET_OFF; // 설정 창은 위로 옮겨 그림
   if (sliderDrag) { sliderDrag = null; sfx('click'); return; }
   if (notesDrag) { notesDrag = null; return; }
   if (augAllDrag) { augAllDrag = null; return; }
