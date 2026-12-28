@@ -1,10 +1,10 @@
 {
- "build": 25,
- "version": "1.4.6",
+ "build": 26,
+ "version": "1.4.7",
  "minApk": 2,
  "apk": {
-  "code": 4,
-  "name": "1.1.5",
+  "code": 5,
+  "name": "1.2.0",
   "url": "https://github.com/inittt/tkfm-defense/releases/latest/download/TenkafumaDefense.apk"
  },
  "files": {
@@ -185,8 +185,18 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "96aa1512c2e54a9f04519f885f0909c19b1cf3e3a8d10f3910a32a71c2c9f55a",
-   "size": 341704
+   "sha256": "ef1a7bc92c823de74f08846cd447263fb00f17c59fd1bc784eb3d8a1c5fb74be",
+   "size": 358642
   }
- }
+ },
+ "indexHistory": [
+  {
+   "build": 26,
+   "sha256": "ef1a7bc92c823de74f08846cd447263fb00f17c59fd1bc784eb3d8a1c5fb74be"
+  },
+  {
+   "build": 25,
+   "sha256": "96aa1512c2e54a9f04519f885f0909c19b1cf3e3a8d10f3910a32a71c2c9f55a"
+  }
+ ]
 }

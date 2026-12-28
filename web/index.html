@@ -259,6 +259,22 @@ try { for (const k of SAVE_KEYS) store.get(k, undefined); rawDel(encName('bulkSe
 let appUpdate = null;
 let updatedMsg = 0, updatedTo = null; // '업데이트 완료' 표시 (새 버전 적용하기로 다시 열린 직후 2초)
 try { updatedTo = store.get('updatedTo', null); if (updatedTo) { store.set('updatedTo', null); updatedMsg = 2; } } catch (_) {}
+function doUpdate() {
+  try {
+    if (appUpdate.type === 'apk') NATIVE.openUrl(LANG === 'sc' && appUpdate.urlCn ? appUpdate.urlCn : appUpdate.url); // 최신 apk 바로 다운로드 링크
+    else if (appUpdate.type === 'web') { store.set('updatedTo', appUpdate.version); location.replace(location.pathname + '?v=' + appUpdate.build); } // 웹: 새로 받기 (캐시 피함)
+    else { store.set('updatedTo', appUpdate.version); NATIVE.restart(); } // 받아 둔 새 버전으로 다시 열기 (저장 데이터는 앱에 있어 그대로) → 열린 뒤 '업데이트 완료' 표시
+  } catch (_) {}
+}
+/* 계정 서버 응답마다 최신 버전(build·앱 버전)이 붙어 옴: 새것이 있으면 앱은 업데이트를 다시 확인(받아 두고 안내), 웹은 바로 안내.
+   게임 중에는 통신하지 않으므로, 메인 화면으로 돌아와 통신할 때 알게 됨 */
+function seeServerVersion(build, version, apk) {
+  if (!(build > 0)) return;
+  if (NATIVE) {
+    const newer = build > GAME_BUILD || (apk > 0 && typeof NATIVE.appCode === 'function' && apk > NATIVE.appCode());
+    if (newer && typeof NATIVE.checkUpdate === 'function') try { NATIVE.checkUpdate(); } catch (_) {}
+  } else if (build > GAME_BUILD && (!appUpdate || appUpdate.build < build)) appUpdate = { type: 'web', version: version || '', build };
+}
 window.__tkfmNative = msg => {
   try {
     const m = typeof msg === 'string' ? JSON.parse(msg) : msg;
@@ -543,6 +559,18 @@ const I18N = {
   '궁극기(x{0})': ['Ultimate(x{0})', '必殺技(x{0})', '大招(x{0})', '大招(x{0})'],
   '일반공격{0}(x{1})': ['{0} Basic(x{1})', '通常攻撃{0}(x{1})', '普攻{0}(x{1})', '普攻{0}(x{1})'],
   '일반공격(x{0})': ['Basic attack(x{0})', '通常攻撃(x{0})', '普通攻击(x{0})', '普通攻擊(x{0})'],
+  '타이틀 화면 추가': ['Added a title screen', 'タイトル画面を追加', '新增标题画面', '新增標題畫面'],
+  '공식 앱·웹에서만 로그인·동기화 가능': ['Log in and sync only from the official app or website', '公式アプリ・ウェブでのみログイン・同期可能', '仅可在官方应用或网页上登录和同步', '僅可在官方應用程式或網頁上登入與同步'],
+  '{0} 계정으로 로그인': ['Log in as {0}', '{0} でログイン', '以 {0} 登录', '以 {0} 登入'],
+  '타이틀로 돌아가기': ['Back to title', 'タイトルに戻る', '返回标题', '返回標題'],
+  '오프라인은 계정과 별개의 새 데이터로 시작합니다': ['Offline play starts with new data, separate from your account', 'オフラインはアカウントとは別の新しいデータで始まります', '离线游玩将使用与账号无关的新数据开始', '離線遊玩將使用與帳號無關的新資料開始'],
+  '계정 데이터는 다시 로그인하면 돌아옵니다': ['Your account data comes back when you log in again', 'アカウントのデータは再ログインすると戻ります', '重新登录后账号数据会恢复', '重新登入後帳號資料會恢復'],
+  '취소': ['Cancel', 'キャンセル', '取消', '取消'],
+  '오프라인으로 시작': ['Start offline', 'オフラインで開始', '离线开始', '離線開始'],
+  '오프라인 플레이': ['Play offline', 'オフラインでプレイ', '离线游玩', '離線遊玩'],
+  '오프라인': ['Offline', 'オフライン', '离线', '離線'],
+  '최신 버전으로 업데이트해야 로그인할 수 있습니다': ['Update to the latest version to log in', '最新バージョンに更新するとログインできます', '请更新到最新版本后登录', '請更新到最新版本後登入'],
+  '공식 앱·웹에서만 로그인할 수 있습니다': ['You can only log in from the official app or website', '公式アプリ・ウェブでのみログインできます', '只能在官方应用或网页上登录', '只能在官方應用程式或網頁上登入'],
   '{0} 님, 로그인되었습니다': ['Signed in as {0}', '{0} さん、ログインしました', '{0}，已登录', '{0}，已登入'],
   '(소리·언어 같은 설정은 기기마다 따로)': ['(Settings like sound and language stay per device)', '(サウンド・言語などの設定は端末ごと)', '(声音、语言等设置按设备分别保存)', '(聲音、語言等設定依裝置分別保存)'],
   '2~8자': ['2-8 chars', '2〜8文字', '2~8个字', '2~8個字'],
@@ -1121,7 +1149,7 @@ function checkRobot() {
   showBanner('게이타로보 출격!', '#67e8f9', '세 종족 전설이 합체했습니다'); sfx('rare');
 }
 
-let mode = 'title';      // title | play | over
+let mode = 'launch';     // launch(시작 화면: 업데이트·로그인·오프라인) | title | play | over
 let settingsOpen = false, upgradeOpen = false, probOpen = false, sellOpen = false, augListOpen = false;
 let G = null;
 function newGame() {
@@ -2842,7 +2870,9 @@ function drawResult(r) { // 게임 결과: 필드 모습 · 선택한 증강 · 
   };
   box(46, '도달 라운드', `ROUND ${rec.round}`, '#fde68a');
   box(374, '처치 마리수', `${rec.kills.toLocaleString()}마리`, '#fca5a5');
-  if (r) text(fmtDate(r.t), 360, 236, 16, '#94a3b8', 'center', 700);
+  { const tag = recTag(r || (G && G.rec) || { v: GAME_VERSION, off: accOffline ? 1 : 0 }); // 날짜(저장한 기록) · 버전 · 오프라인
+    const s2 = [r ? fmtDate(r.t) : null, tag || null].filter(Boolean).join(' · ');
+    if (s2) text('\u2060' + s2, 360, 238, 15, '#94a3b8', 'center', 700); }
   // 필드 모습 (게임 오버 순간)
   const fs = 500, fx = 360 - fs / 2, fy = 252;
   ctx.fillStyle = '#0d0c1c'; rr(fx - 4, fy - 4, fs + 8, fs + 8, 22); ctx.fill();
@@ -2869,14 +2899,101 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.4.6'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 25;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.4.7'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 26;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56]; // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
+/* ---------- 시작 화면: 업데이트(있으면) / 로그인 / 오프라인 플레이, 오른쪽 위 언어 ---------- */
+const L_UPD = [150, 700, 420, 92], L_LOGIN = [150, 816, 420, 104], L_OFF = [150, 944, 420, 92];
+const L_LANG = [584, 0, 112, 52];
+let launchBusy = false, launchErr = '', launchLangOpen = false, launchConfirm = false;
+function launchLangItem(k) { return [L_LANG[0], L_LANG[1] + 62 + k * 58, L_LANG[2], 52]; }
+function drawLaunch(dt) {
+  // 메인 화면과 구분되게: 진한 그라데이션 배경 + 버튼 카드
+  { const g = ctx.createLinearGradient(0, -DY / 2, 0, H - DY / 2); g.addColorStop(0, '#2e1065'); g.addColorStop(0.55, '#111027'); g.addColorStop(1, '#050509');
+    ctx.fillStyle = g; ctx.fillRect(0, -DY / 2, W, H); }
+  const t = performance.now() / 1000;
+  for (let i = 0; i < 28; i++) { // 반짝이는 별
+    const x = (i * 263 % 700) + 10, y = (i * 151 % 560) - DY / 2 + 60, a = 0.25 + 0.25 * Math.sin(t * 1.7 + i);
+    ctx.fillStyle = `rgba(226,232,240,${a})`; ctx.beginPath(); ctx.arc(x, y, i % 3 ? 1.6 : 2.6, 0, 7); ctx.fill();
+  }
+  ctx.save(); ctx.translate(360, 250);
+  text('텐카푸마', 0, -50, 92, '#fde68a', 'center', 900, 12);
+  text('DEFENSE', 0, 54, 68, '#c4b5fd', 'center', 900, 10);
+  ctx.restore();
+  { const top = appUpdate ? L_UPD[1] - 24 : L_LOGIN[1] - 24, bot = L_OFF[1] + L_OFF[3] + 24; // 버튼 카드
+    ctx.fillStyle = 'rgba(15,17,36,0.82)'; rr(110, top, 500, bot - top, 26); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(196,181,253,0.55)'; rr(110, top, 500, bot - top, 26); ctx.stroke(); }
+  L_LANG[1] = 40 + TOP_PAD - DY / 2;
+  text(`v${GAME_VERSION}`, 28, L_LANG[1] + L_LANG[3] / 2, 20, 'rgba(203,213,225,0.75)', 'left', 700, 3);
+  if (appUpdate) {
+    const apk = appUpdate.type === 'apk', glow = 0.6 + 0.4 * Math.sin(performance.now() / 333);
+    button(L_UPD, apk ? `새 앱 버전 ${appUpdate.version} 받기` : `새 버전 ${appUpdate.version} 적용하기`,
+      { size: 26, c1: apk ? '#0e7490' : '#15803d', c2: apk ? '#164e63' : '#14532d', border: `rgba(255,255,255,${glow})` });
+  }
+  const lab = launchBusy ? '동기화 중...' : acct.token && acct.name ? `${accNm(acct.name)} 계정으로 로그인` : '로그인';
+  button(L_LOGIN, lab, { size: 32, c1: '#f59e0b', c2: '#b45309', border: '#fde68a', disabled: launchBusy });
+  button(L_OFF, '오프라인 플레이', { size: 28, c1: '#3b3f6b', c2: '#262945', disabled: launchBusy });
+  if (launchErr) text(launchErr, 360, 1080, 22, '#f87171', 'center', 800, 4, 640);
+  text('비공식 팬메이드 랜덤 디펜스 게임', 360, 1220, 18, '#64748b', 'center', 500);
+  const cur = (LANGS.find(([l]) => l === LANG) || LANGS[0])[1];
+  button(L_LANG, `\u2060${cur} ▾`, { size: 22, c1: '#3b3f6b', c2: '#262945', border: launchLangOpen ? '#c4b5fd' : null });
+  if (titlePanel === 'acct') { drawAcct(); return; }
+  if (launchConfirm) { drawLaunchConfirm(); return; }
+  if (launchLangOpen) LANGS.forEach(([l, lb], k) => button(launchLangItem(k), '\u2060' + lb, { size: 22, c1: LANG === l ? '#7c3aed' : '#1f2240', c2: LANG === l ? '#4c1d95' : '#15172e', border: LANG === l ? '#c4b5fd' : '#4b4f7a' }));
+}
+function startOffline() {
+  accOffline = true; launchConfirm = false;
+  if (acct.token) { if (activeProfile === 'account') store.set(PROFILE_KEY.account, profileGrab()); resetOffline(); }
+  else useProfile('offline');
+  mode = 'title';
+}
+const LC = { panel: [70, 500, 580, 360], no: [104, 740, 246, 84], yes: [370, 740, 246, 84] };
+function drawLaunchConfirm() {
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, -DY / 2, W, H);
+  drawPanel(LC.panel, '#c4b5fd');
+  text('오프라인 플레이', 360, 552, 34, '#fff', 'center', 900, 5);
+  text('오프라인은 계정과 별개의 새 데이터로 시작합니다', 360, 624, 22, '#e5e7eb', 'center', 700, 0, 540);
+  text('계정 데이터는 다시 로그인하면 돌아옵니다', 360, 664, 22, '#cbd5e1', 'center', 700, 0, 540);
+  button(LC.no, '취소', { size: 28, c1: '#3b3f6b', c2: '#262945' });
+  button(LC.yes, '오프라인으로 시작', { size: 24, c1: '#f59e0b', c2: '#b45309', border: '#fde68a' });
+}
+function launchDown(x, y) {
+  if (launchConfirm) {
+    if (inRect(x, y, LC.yes)) { sfx('click'); startOffline(); }
+    else if (inRect(x, y, LC.no) || !inRect(x, y, LC.panel)) { sfx('click'); launchConfirm = false; }
+    return;
+  }
+  if (titlePanel === 'acct') { accDown(x, y); return; }
+  if (launchLangOpen) {
+    let hit = false; LANGS.forEach(([l], k) => { if (inRect(x, y, launchLangItem(k))) { setLang(l); hit = true; } });
+    launchLangOpen = false; sfx('click'); return;
+  }
+  if (inRect(x, y, L_LANG)) { launchLangOpen = true; sfx('click'); return; }
+  if (launchBusy) return;
+  if (appUpdate && inRect(x, y, L_UPD)) { sfx('click'); doUpdate(); return; } // 업데이트: 메인 화면의 업데이트 버튼과 같음
+  if (inRect(x, y, L_LOGIN)) {
+    sfx('click'); accOffline = false; launchErr = '';
+    if (!acct.token) { accOpen(); return; } // 계정이 없으면 로그인·회원가입 창 (시작 화면 위, 닫으면 그대로)
+    useProfile('account'); // 계정 데이터로 (오프라인으로 플레이한 것은 그대로 오프라인 쪽에 남음)
+    launchBusy = true; accSynced = false;
+    accRun(() => accPullNow('launch')).then(code => {
+      accSynced = true; launchBusy = false;
+      if (code) { launchErr = accErrMsg(code); return; } // 연결 실패·업데이트 필요 등: 오프라인 플레이를 고를 수 있음
+      mode = 'title';
+    }, () => { accSynced = true; launchBusy = false; launchErr = accErrMsg('NET'); });
+    return;
+  }
+  if (inRect(x, y, L_OFF)) { // 서버와 주고받지 않음. 로그인된 상태면 확인 후 기기 데이터를 처음부터 (로그인한 적 없으면 기기 데이터 그대로)
+    sfx('click'); launchErr = '';
+    if (acct.token) { launchConfirm = true; return; }
+    startOffline(); return;
+  }
+}
 function titleToast(msg, color) { titleMsg = { msg, color: color || '#fff', t: 1.8 }; }
 // 로비 설정
-const TSET = { panel: [90, 360, 540, 680], close: [560, 376, 56, 56], spd: [[160, 638, 120, 70], [300, 638, 120, 70], [440, 638, 120, 70]], dmg: [400, 730, 170, 54] };
+const TSET = { panel: [90, 360, 540, 764], toLaunch: [200, 1034, 320, 64], close: [560, 376, 56, 56], spd: [[160, 638, 120, 70], [300, 638, 120, 70], [440, 638, 120, 70]], dmg: [400, 730, 170, 54] };
 function langBtn(k) { return [118 + k * 98, 850, 88, 58]; }
 function drawTitleSettings() {
   drawPanel(TSET.panel, '#8b5cf6');
@@ -2890,21 +3007,27 @@ function drawTitleSettings() {
   const ds = store.get('defSpeed', 1);
   [1, 2, 4].forEach((v, k) => button(TSET.spd[k], `x${v}`, { size: 30, c1: ds === v ? '#7c3aed' : '#3b3f6b', c2: ds === v ? '#4c1d95' : '#262945', border: ds === v ? '#c4b5fd' : null }));
   drawDmgToggle(TSET.dmg);
-  button(TSET.acct, acct.token ? `계정: ${accNm(acct.name)}` : '계정 연동', { size: 26, c1: '#0e7490', c2: '#164e63', border: '#67e8f9' });
+  button(TSET.toLaunch, '타이틀로 돌아가기', { size: 26, c1: '#3b3f6b', c2: '#262945' });
+  if (acct.token && !accOffline) { const arm = performance.now() < accLogoutArm; button(TSET.acct, accBusy ? '저장 중...' : arm ? '한 번 더 누르면 로그아웃' : '로그아웃', { size: arm ? 22 : 26, disabled: accBusy, c1: arm ? '#b91c1c' : '#3b3f6b', c2: arm ? '#7f1d1d' : '#262945' }); }
+  else button(TSET.acct, '계정 연동', { size: 26, c1: '#0e7490', c2: '#164e63', border: '#67e8f9' });
 }
 /* ---------- 계정 연동 (tenkaassist 계정, 서버 자동 저장) ---------- */
 // 서버: /tkfm/account (게임 전용 토큰, 만료 없음). 토큰·동기화 상태는 store 'acct'에 암호화 저장
 const ACC_API = 'https://port-0-tenkafuma-assistant-server-1272llx2xidhk.sel5.cloudtype.app/tkfm/account';
 const ACC_FIND = { username: 'https://inittt.github.io/tenkaassist/recovery/username/', password: 'https://inittt.github.io/tenkaassist/recovery/password/' };
-const SYNC_KEYS = ['gems', 'owned', 'equip', 'stats', 'achClaim', 'best', 'bestRec', 'records']; // 서버에 올리는 진행 데이터 (소리·언어 같은 기기 설정은 제외)
-const SYNC_DEF = { gems: 0, owned: [], equip: {}, stats: {}, achClaim: {}, best: 0, bestRec: null, records: [] };
+const SYNC_KEYS = ['gems', 'owned', 'equip', 'stats', 'achClaim', 'best', 'bestRec', 'records', 'weekBest']; // 서버에 올리는 진행 데이터 (소리·언어 같은 기기 설정은 제외)
+const SYNC_DEF = { gems: 0, owned: [], equip: {}, stats: {}, achClaim: {}, best: 0, bestRec: null, records: [], weekBest: null };
 const ACC_ERR = {
   BAD_INPUT: '모든 칸을 입력해 주세요', BAD_USERNAME: '아이디는 영문·숫자 4~10자여야 합니다', BAD_PASSWORD: '비밀번호는 8~16자여야 합니다',
   BAD_NAME: '별명은 특수문자·공백 없이 2~8자여야 합니다', BAD_EMAIL: '이메일 형식이 올바르지 않습니다', PW_MISMATCH: '비밀번호 확인이 일치하지 않습니다',
   DUP_USERNAME: '이미 사용 중인 아이디입니다', DUP_NAME: '이미 사용 중인 별명입니다', LOGIN_FAIL: '아이디 또는 비밀번호가 올바르지 않습니다',
   LOCKED: '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요', AUTH: '로그인이 해제되었습니다. 다시 로그인해 주세요',
   TOO_BIG: '저장 데이터를 올릴 수 없습니다', BAD_DATA: '저장 데이터를 올릴 수 없습니다', NET: '서버에 연결할 수 없습니다', SERVER: '서버에 연결할 수 없습니다',
+  OLD_APP: '최신 버전으로 업데이트해야 로그인할 수 있습니다', CLIENT: '공식 앱·웹에서만 로그인할 수 있습니다',
 };
+const ACC_PATH = new URL(ACC_API).pathname; // 서명에 넣는 주소 (/tkfm/account)
+let accSkew = 0;       // 서버 시각 - 기기 시각 (ms). 서명 시각이 많이 틀리면 서버가 알려 준 시각으로 맞춤
+let accOffline = false; // 시작 화면에서 '오프라인 플레이'를 고름: 이번 실행 동안 서버와 주고받지 않음 (진행은 기기에 쌓였다가 다음에 로그인할 때 올라감)
 let acct = Object.assign({ token: null, name: null, rev: 0, dirty: false, sid: null, lastSync: 0, changedAt: 0 }, store.get('acct', {}));
 let accView = 'home', accBusy = false, accErr = '', accNet = 'ok', accPendingApply = null, accLogoutArm = 0, accTimer = null, accSending = false, accApplying = false;
 function accNm(n) { return '\u2060' + n; } // 별명은 번역하지 않음 (보이지 않는 글자를 붙여 번역 사전과 안 맞게)
@@ -2913,13 +3036,25 @@ function accErrMsg(code) { return ACC_ERR[code] || ACC_ERR.SERVER; }
 function accReset() { acct = { token: null, name: null, rev: 0, dirty: false, sid: null, lastSync: 0, changedAt: 0 }; accSave(); accPendingApply = null; }
 
 // 서버 요청: { success, msg, data }. 연결 실패·시간 초과는 msg 'NET'. token을 주면 그 토큰으로 (로그인 확정 전 확인용)
-async function accReq(method, path, body, token) {
+// 앱에서는 요청마다 앱이 만든 서명(X-Tkfm-App)을 붙임: 서버가 배포한 앱·게임 코드인지 확인.
+// 서명 기능이 없는 이전 앱은 서명 없이 보냄 → 서버가 검사를 시작하기 전까지는 동기화되고, 시작한 뒤에는 거부(→ '업데이트해야' 안내)
+async function accReq(method, path, body, token, retried) {
+  const canSign = NATIVE && typeof NATIVE.sign === 'function';
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, tm = ctl && setTimeout(() => ctl.abort(), 12000);
   try {
-    const h = { 'Content-Type': 'application/json' }, tk = token || acct.token; if (tk) h.tkfmToken = tk;
-    const r = await fetch(ACC_API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
+    const h = { 'Content-Type': 'application/json' }, tk = token || acct.token, bs = body ? JSON.stringify(body) : undefined; if (tk) h.tkfmToken = tk;
+    if (canSign) {
+      const sg = NATIVE.sign(method, ACC_PATH + path, bs || '', String(Math.floor((Date.now() + accSkew) / 1000)));
+      if (!sg) return { success: false, msg: 'OLD_APP' };
+      h['X-Tkfm-App'] = sg;
+    }
+    const r = await fetch(ACC_API + path, { method, headers: h, body: bs, signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
+    try { seeServerVersion(+r.headers.get('X-Tkfm-Build'), r.headers.get('X-Tkfm-Version'), +r.headers.get('X-Tkfm-Apk')); } catch (_) {}
     if (!r.ok) return { success: false, msg: 'NET' };
-    const j = await r.json(); accNet = 'ok'; return j && typeof j === 'object' ? j : { success: false, msg: 'SERVER' };
+    const j = await r.json(); accNet = 'ok';
+    if (j && j.msg === 'CLOCK' && j.data && j.data.now && !retried) { accSkew = j.data.now - Date.now(); return accReq(method, path, body, token, true); } // 기기 시계가 틀림: 맞춰서 한 번 더
+    if (j && j.msg === 'CLIENT' && NATIVE && !canSign) j.msg = 'OLD_APP'; // 이전 앱: 새 앱을 받으라고 안내
+    return j && typeof j === 'object' ? j : { success: false, msg: 'SERVER' };
   } catch (_) { accNet = 'off'; return { success: false, msg: 'NET' }; }
   finally { if (tm) clearTimeout(tm); }
 }
@@ -2948,15 +3083,16 @@ function accRun(fn) { const p = accQ.then(fn, fn); accQ = p.catch(() => {}); ret
 // 진행 데이터가 바뀜 → 바로 올림 (같은 순간에 여러 항목이 바뀌면 한 번에). 게임 중에 바뀌는 통계(stats)·최고 라운드(best)는 올릴 이유가 아님: 게임 종료 때 젬과 같이 실림
 // dirty: 서버에 아직 확실히 올라가지 않은 변경이 있음 (업로드 성공이 확인될 때까지 유지). seq: 변경 번호 (보내는 사이에 또 바뀌었는지 확인)
 function accMark(k) {
-  if (accApplying || !acct.token) return;
+  if (accApplying || !acct.token || accOffline || activeProfile !== 'account') return; // 오프라인 플레이 중 바뀐 것은 계정 변경이 아님
   acct.dirty = true; acct.changedAt = Date.now(); acct.seq = (acct.seq || 0) + 1; accSave();
   if (k === 'stats' || k === 'best') return;
-  if (!accTimer) accTimer = setTimeout(() => { accTimer = null; if (mode !== 'play') accUpload(false); }, 300); // 게임 중이면 다음 게임 종료·메인 화면 때 같이 올라감
+  if (!accTimer && !accOffline) accTimer = setTimeout(() => { accTimer = null; if (mode !== 'play') accUpload(false); }, 300); // 게임 중이면 다음 게임 종료·메인 화면 때 같이 올라감
 }
 { const set0 = store.set; store.set = function (k, v) { set0.call(store, k, v); if (SYNC_KEYS.includes(k)) accMark(k); }; }
 
 function accUpload(force) { return accRun(() => accUploadNow(force)); }
 async function accUploadNow(force) {
+  if (accOffline || activeProfile !== 'account') return; // 오프라인 데이터는 절대 올리지 않음
   for (let tries = 0; tries < 3 && acct.token; tries++) {
     accSending = true;
     const seq = acct.seq || 0, sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -2973,16 +3109,37 @@ async function accUploadNow(force) {
   }
 }
 function accWipe() { accApply(SYNC_DEF); acct.changedAt = 0; } // 기기 진행 데이터 초기화
-function accLost() { // 토큰 무효 (다른 곳에서 비밀번호 변경 등): 로그아웃 처리 + 기기 데이터 초기화
-  accReset(); accWipe();
+/* 진행 데이터는 두 묶음: 오프라인 플레이용(기기에만)과 계정용(서버와 같은 것). 지금 쓰는 쪽만 SYNC_KEYS 항목에 들어 있고, 다른 쪽은 따로 보관.
+   오프라인 데이터는 계정에 올라가지 않고, 계정으로 돌아오면 계정 데이터(서버에 저장된 것)로 바뀜 */
+let activeProfile = store.get('profile', null) || (acct.token ? 'account' : 'offline');
+const PROFILE_KEY = { account: 'saveAcct', offline: 'saveOffline' };
+function profileGrab() { saveStats(); const d = {}; for (const k of SYNC_KEYS) d[k] = store.get(k, SYNC_DEF[k]); return d; }
+function useProfile(p) {
+  if (activeProfile === p) return;
+  store.set(PROFILE_KEY[activeProfile], profileGrab()); // 지금 쓰던 묶음을 보관
+  const saved = store.get(PROFILE_KEY[p], null);
+  accApply(saved || SYNC_DEF);
+  if (p === 'account' && !saved) { acct.rev = -1; acct.sid = null; acct.dirty = false; accSave(); } // 보관된 계정 데이터가 없음: 서버 것을 그대로 받게
+  activeProfile = p; store.set('profile', p);
+}
+function resetOffline() { // 오프라인 데이터를 처음 상태로 (로그인했던 기기: 계정 데이터가 오프라인 쪽으로 복사돼 남지 않게)
+  store.set(PROFILE_KEY.offline, null);
+  accApply(SYNC_DEF); activeProfile = 'offline'; store.set('profile', 'offline');
+}
+function dropAccountProfile() { // 로그아웃·토큰 무효: 계정 데이터를 지우고, 기기 데이터도 처음 상태로
+  store.set(PROFILE_KEY.account, null);
+  resetOffline();
+}
+function accLost() { // 토큰 무효 (다른 곳에서 비밀번호 변경 등): 로그아웃 처리 + 계정 데이터 지움
+  accReset(); dropAccountProfile();
   if (mode === 'title') titleToast(accErrMsg('AUTH'), '#f87171');
 }
 // 서버 세이브 확인 (실행 시, 앱으로 돌아왔을 때, 저장 충돌 시). 양쪽이 다 바뀌었으면 마지막으로 플레이한 쪽을 씀
 function accPull(reason) { return accRun(() => accPullNow(reason)); }
-async function accPullNow(reason) {
-  if (!acct.token) return;
+async function accPullNow(reason) { // 실패하면 이유(msg)를 돌려줌
+  if (!acct.token || accOffline || activeProfile !== 'account') return;
   const r = await accReq('GET', '/save');
-  if (!r.success) { if (r.msg === 'AUTH') accLost(); return; }
+  if (!r.success) { if (r.msg === 'AUTH') accLost(); return r.msg; }
   const srvRev = r.data.rev || 0, srv = accParse(r);
   if (srvRev === acct.rev) { acct.lastSync = Date.now(); accSave(); if (acct.dirty) return accUploadNow(false); return; }
   if (srvRev < acct.rev || !srv) return accUploadNow(true); // 서버 쪽이 더 오래됨
@@ -2991,7 +3148,7 @@ async function accPullNow(reason) {
   accTake(srv, srvRev, true); // 다른 기기를 더 나중에 플레이함 → 받아 옴
 }
 function accTake(srv, rev, notify) {
-  if (mode !== 'title') { accPendingApply = { srv, rev, notify }; return; } // 게임 중이면 메인 화면으로 돌아왔을 때 적용
+  if (mode !== 'title' && mode !== 'launch') { accPendingApply = { srv, rev, notify }; return; } // 게임 중이면 메인 화면으로 돌아왔을 때 적용
   accApply(srv); acct.rev = rev; acct.dirty = false; acct.seq = (acct.seq || 0) + 1; acct.sid = srv.sid || null; acct.changedAt = srv.at || 0; acct.lastSync = Date.now(); accSave();
   if (notify) titleToast('다른 기기의 진행 상황을 불러왔습니다', '#86efac');
 }
@@ -3006,10 +3163,13 @@ async function accLogin(username, password) {
   const srv = accParse(s), rev = s.data.rev || 0;
   accFinish(r.data, srv, rev);
 }
-function accFinish(d, srv, rev) { // 로그인 확정: 계정 세이브가 있으면 받아 오고 (기기 데이터 덮어씀), 없으면 이 기기 데이터를 계정에 올림
+function accFinish(d, srv, rev) { // 로그인 확정: 계정 데이터로 바꿈. 계정이 비었으면 새로 시작 (오프라인 데이터는 계정에 올리지 않음)
   acct = { token: d.token, name: d.name, rev, dirty: false, sid: null, lastSync: 0, changedAt: 0 }; accSave();
+  accOffline = false;
+  if (activeProfile !== 'account') { store.set(PROFILE_KEY[activeProfile], profileGrab()); activeProfile = 'account'; store.set('profile', 'account'); }
   accView = 'in'; accClearInputs(); titleToast(`${accNm(d.name)} 님, 로그인되었습니다`, '#86efac');
-  if (srv) accTake(srv, rev, false); else accUpload(true);
+  if (mode === 'launch') { titlePanel = null; accHideInputs(); accOffline = false; mode = 'title'; } // 시작 화면에서 로그인함 → 메인 화면으로
+  if (srv) accTake(srv, rev, false); else { accApply(SYNC_DEF); accUpload(true); }
 }
 async function accRegister(f) {
   accBusy = true; accErr = '';
@@ -3028,16 +3188,17 @@ async function accLogout() { // 못 올린 진행이 있으면 먼저 올리고,
     if (acct.dirty && acct.token) { accBusy = false; titleToast('서버에 연결할 수 없어 로그아웃하지 못했습니다', '#f87171'); return; } // 못 올린 진행을 잃지 않게
   }
   if (acct.token) accReq('POST', '/logout');
-  accReset(); accWipe(); accBusy = false; accView = 'home';
+  accReset(); dropAccountProfile(); accBusy = false; accView = 'home';
+  titlePanel = null; settingsOpen = false; accHideInputs(); mode = 'launch'; // 로그아웃하면 시작 화면으로
   titleToast('로그아웃되었습니다', '#e5e7eb');
 }
 // 실행 시·앱으로 돌아왔을 때 확인, 못 올린 것은 1분마다 다시 시도. 게임 중(play)에는 서버와 주고받지 않음: 메인 화면·결과 화면에서만
 // 게임 시작 전에는 서버 확인이 끝나 있어야 함 (다른 기기에서 진행한 데이터를 받은 뒤에 플레이). 확인 중에 시작을 누르면 끝날 때까지 (최대 6초) 기다렸다 시작
 let accPullLater = false, accRetryAt = 0, accSynced = true, accStartWait = 0;
-function accCheck() { if (!acct.token) { accSynced = true; return; } accSynced = false; accPull('launch').finally(() => { accSynced = true; }); }
-if (acct.token) accCheck();
-setInterval(() => { if (acct.token && acct.dirty && !accSending && !accTimer && mode !== 'play') accUpload(false); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && acct.token) { if (mode === 'play') accPullLater = true; else accCheck(); } });
+function accCheck() { if (!acct.token || accOffline) { accSynced = true; return; } accSynced = false; accPull('launch').finally(() => { accSynced = true; }); }
+// 실행 직후에는 시작 화면(launch)에서 '로그인'을 누를 때 서버 확인
+setInterval(() => { if (acct.token && acct.dirty && !accSending && !accTimer && !accOffline && mode !== 'play' && mode !== 'launch') accUpload(false); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && acct.token && !accOffline && mode !== 'launch') { if (mode === 'play') accPullLater = true; else accCheck(); } });
 function accTryStart() { // 시작 버튼: 서버 확인이 아직이면 기다림
   if (acct.token && !accSynced) { accStartWait = performance.now(); return false; }
   return true;
@@ -3104,17 +3265,25 @@ function accLabel(s, y, hint) {
   text(s, 124, y, 22, '#e5e7eb', 'left', 800);
   if (hint) text(hint, 596, y, 17, '#94a3b8', 'right', 600);
 }
-function accOpen() { titlePanel = 'acct'; accErr = ''; accView = acct.token ? 'in' : 'home'; sfx('click'); }
+function accOpen() { if (accOffline && acct.token) { accOffline = false; useProfile('account'); accCheck(); } // 오프라인 중 계정 창: 계정 데이터로 바꾸고 서버 확인
+  titlePanel = 'acct'; accErr = ''; accView = acct.token ? 'in' : 'home'; sfx('click'); }
+function accBare() { return mode === 'launch' && accView === 'home' && !acct.token; }
+const ACC_CLOSE_BARE = [588, 346, 56, 56];
+function accCloseRect() { return accBare() ? ACC_CLOSE_BARE : ACC.close; }
 function drawAcct() {
   if (acct.token && (accView === 'home' || accView === 'login' || accView === 'reg')) accView = 'in';
   if (!acct.token && accView === 'in') accView = 'home';
   if (accView !== accLastView) { accHideInputs(); accLastView = accView; } // 화면이 바뀌면 이전 입력칸은 바로 숨김
-  { const [px, py, pw] = ACC.panel; drawPanel([px, py, pw, { home: 560, login: 690, reg: 800, in: 540 }[accView]], '#22d3ee'); }
+  const bare = accBare(); // 시작 화면: 버튼 두 개만
+  { const [px, py, pw] = ACC.panel; drawPanel(bare ? [px, 330, pw, 380] : [px, py, pw, { home: 560, login: 690, reg: 800, in: 540 }[accView]], '#22d3ee'); }
   const T = { home: '계정 연동', login: '로그인', reg: '회원가입', in: '계정 연동' }[accView];
-  text(T, 360, 296, 38, '#fff', 'center', 900, 5);
-  button(ACC.close, '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
+  text(T, 360, bare ? 376 : 296, 38, '#fff', 'center', 900, 5);
+  button(accCloseRect(), '✕', { size: 28, c1: '#4b4f7a', c2: '#33365a' });
   if (accView === 'login' || accView === 'reg') button(ACC.back, '← 뒤로', { size: 20, c1: '#4b4f7a', c2: '#2a2c4a' });
-  if (accView === 'home') {
+  if (bare) {
+    button(ACC.login, '로그인', { size: 32, c1: '#0891b2', c2: '#155e75', border: '#67e8f9' });
+    button(ACC.reg, '회원가입', { size: 32 });
+  } else if (accView === 'home') {
     text('tenkaassist 계정으로 로그인하면', 360, 358, 24, '#cbd5e1', 'center', 700, 0, 556);
     text('진행 상황이 서버에 자동 저장됩니다', 360, 392, 24, '#cbd5e1', 'center', 700, 0, 556);
     text('게임 데이터가 없는 계정으로 로그인 시 이 기기의 데이터가 저장됩니다', 360, 438, 17, '#94a3b8', 'center', 600, 0, 556);
@@ -3153,7 +3322,7 @@ function drawAcct() {
 function accDown(x, y) { // 계정 창에서 누름: 버튼이면 pressed 지정
   if (document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('acc_')) document.activeElement.blur();
   const btns = [];
-  btns.push([ACC.close, 'close']);
+  btns.push([accCloseRect(), 'close']);
   if (accView === 'login' || accView === 'reg') btns.push([ACC.back, 'back']);
   if (accView === 'home') btns.push([ACC.login, 'login'], [ACC.reg, 'reg']);
   if (accView === 'login') btns.push([ACC.lgo, 'submit'], [ACC.fu, 'fu'], [ACC.fp, 'fp']);
@@ -3254,15 +3423,24 @@ function achBtn(k) { const [x, y, w, h] = achRow(k); return [x + w - 132, y + 18
 // 필드는 그림 대신 칸 정보만 저장해 두고 볼 때 다시 그림 (용량 작음)
 function makeRecord() {
   const grid = G.grid.map(u => { if (!u) return null; const o = {}; for (const k in u) { const v = u[k]; if (v === null || typeof v !== 'object') o[k] = v; } o.pop = 0; o.atk = 0; return o; });
-  return { t: Date.now(), round: G.round, kills: G.kills, augs: G.augs.slice(), upg: G.upg.slice(), spot: G.spot, grid };
+  return { t: Date.now(), round: G.round, kills: G.kills, augs: G.augs.slice(), upg: G.upg.slice(), spot: G.spot, grid, v: GAME_VERSION, off: accOffline ? 1 : 0 };
 }
 function loadRecords() { const r = store.get('records', []); return Array.isArray(r) ? r : []; }
+/* 주간 최고 기록 (나중에 랭킹용): 매주 월요일 0시(한국 시간)에 모든 유저가 동시에 새로 시작.
+   주 번호 = 1970-01-05(월) 0시 KST부터 지난 주 수. 저장값 { w: 주 번호, rec: 기록 } 은 계정 데이터에 들어가 서버에도 저장됨.
+   지난주 번호가 남아 있으면 이번 주 기록은 없는 것으로 봄 (따로 지우지 않아도 주가 바뀌면 초기화) */
+const WEEK_MS = 7 * 86400000, KST_MS = 9 * 3600000;
+function weekIndex(ms) { return Math.floor((Math.floor((ms + KST_MS) / 86400000) + 3) / 7); }
+function weekNow() { return weekIndex(Date.now() + accSkew); } // 서버 시각을 알면 그것으로
+function weekBestNow() { const wb = store.get('weekBest', null); return wb && wb.w === weekNow() && wb.rec ? wb.rec : null; } // 이번 주 최고 기록 (없으면 null)
 function saveRecord() {
   try {
     const rec = makeRecord(); G.rec = rec;
     const list = loadRecords(); list.unshift(rec); store.set('records', list.slice(0, 10));
     const b = store.get('bestRec', null);
     if (!b || rec.round > b.round || (rec.round === b.round && rec.kills >= b.kills)) store.set('bestRec', rec); // 라운드·처치 수가 같으면 최신 기록으로
+    const wb = weekBestNow(), w = weekNow();
+    if (!wb || rec.round > wb.round || (rec.round === wb.round && rec.kills >= wb.kills)) store.set('weekBest', { w, rec });
   } catch (_) {}
 }
 function recordG(rec) { // 저장한 기록으로 그리기용 G 만들기
@@ -3287,13 +3465,19 @@ const RECS = { panel: [24, 110, 672, 1060], close: [628, 124, 56, 56] };
 let recView = null; // 기록 화면에서 연 게임 결과
 function recRow(k) { return [48, 380 + k * 78, 624, 70]; }
 const REC_BEST = [48, 222, 624, 92];
+function recTag(rec) { // 작은 표시: 게임한 버전 · 오프라인 (예전 기록은 버전 정보 없음)
+  const p = []; if (rec.v) p.push(`v${rec.v}`); if (rec.off) p.push(tr('오프라인'));
+  return p.join(' · ');
+}
 function drawRecRow(b, rec, hi) {
   const [x, y, w, h] = b, dn = pressed === b ? 3 : 0;
   ctx.fillStyle = hi ? 'rgba(250,204,21,0.12)' : 'rgba(255,255,255,0.06)'; rr(x, y + dn, w, h, 12); ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = hi ? '#facc15' : 'rgba(148,163,184,0.35)'; rr(x, y + dn, w, h, 12); ctx.stroke();
   text(`ROUND ${rec.round}`, x + 20, y + dn + h / 2, hi ? 32 : 26, hi ? '#fde68a' : '#fff', 'left', 900, 3);
   text(`처치 ${rec.kills.toLocaleString()}마리`, x + 230, y + dn + h / 2, 19, '#fca5a5', 'left', 700, 0, 170);
-  text(fmtDate(rec.t), x + w - 44, y + dn + h / 2, 17, '#94a3b8', 'right', 700, 0, 190);
+  const tag = recTag(rec);
+  text(fmtDate(rec.t), x + w - 44, y + dn + h / 2 - (tag ? 9 : 0), 17, '#94a3b8', 'right', 700, 0, 190);
+  if (tag) text('\u2060' + tag, x + w - 44, y + dn + h / 2 + 13, 13, rec.off ? '#fbbf24' : '#64748b', 'right', 700, 0, 190);
   text('›', x + w - 18, y + dn + h / 2 - 2, 30, '#94a3b8', 'center', 900);
 }
 function drawRecords() {
@@ -3310,6 +3494,7 @@ function drawRecords() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.4.7', ['타이틀 화면 추가', '공식 앱·웹에서만 로그인·동기화 가능']],
   ['1.4.6', ['시저, 토타라, 이블리스, 아야네, 사샤 스킨 추가']],
   ['1.4.5', ['5라운드 미만에서 끝난 게임은 젬 지급·누적 게임 수에서 제외', '100라운드 이상 도달 시 젬 2배 획득', '사탄, 무엘라, 아르티아 스킨 추가', '스킨 목록에 보유 스킨 수 / 전체 스킨 수 표시', '최고 기록과 라운드·처치 수가 같으면 최신 기록으로 갱신']],
   ['1.4.4', ['란, 바알, 아이카, 루루 스킨 추가', '보스 보상 유닛에도 장착한 스킨 적용', '바알 이미지 수정']],
@@ -3553,7 +3738,8 @@ function drawTitle(dt) {
   T_GEAR[1] = 40 + TOP_PAD - DY / 2; drawTitleGear(T_GEAR);
   text(`v${GAME_VERSION}`, 28, T_GEAR[1] + T_GEAR[3] / 2, 20, 'rgba(203,213,225,0.75)', 'left', 700, 3); // 버전 (좌상단, 톱니바퀴와 같은 높이)
   T_NOTES[1] = T_GEAR[1]; drawTitleBell(T_NOTES);
-  if (acct.token && acct.name) text(accNm(acct.name), T_GEAR[0] + T_GEAR[2], T_GEAR[1] + T_GEAR[3] + 26, 22, '#cffafe', 'right', 800, 4, 300); // 로그인한 계정 별명 (글자만, 번역 안 함)
+  if (accOffline) text('오프라인', T_GEAR[0] + T_GEAR[2], T_GEAR[1] + T_GEAR[3] + 26, 22, '#94a3b8', 'right', 800, 4);
+  else if (acct.token && acct.name) text(accNm(acct.name), T_GEAR[0] + T_GEAR[2], T_GEAR[1] + T_GEAR[3] + 26, 22, '#cffafe', 'right', 800, 4, 300); // 로그인한 계정 별명 (글자만, 번역 안 함)
   if (store.get('notesSeen', '') !== GAME_VERSION) { ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(T_NOTES[0] + T_NOTES[2] - 6, T_NOTES[1] + 6, 9, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#fff'; ctx.stroke(); } // 새 업데이트 내역
   text('비공식 팬메이드 랜덤 디펜스 게임', 360, 1220, 18, '#64748b', 'center', 500);
   if (updatedMsg > 0 && updatedTo === GAME_VERSION && !appUpdate) { // 새 버전 적용 직후: 버튼 자리에 2초 동안 글자만
@@ -3604,6 +3790,7 @@ cv.addEventListener('pointerdown', e => {
   let [x, y] = toLogical(e);
   if (mode !== 'play' || settingsOpen || probOpen || augListOpen || (G && G.augOffer)) y -= DY / 2;
   try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  if (mode === 'launch') { launchDown(x, y); return; }
   if (mode === 'title') {
     if (titlePanel === 'acct') { accDown(x, y); return; }
     if (titlePanel === 'settings') {
@@ -3611,6 +3798,7 @@ cv.addEventListener('pointerdown', e => {
       if (inRect(x, y, TSET.close)) pressed = TSET.close;
       if (inRect(x, y, TSET.dmg)) pressed = TSET.dmg;
       if (inRect(x, y, TSET.acct)) pressed = TSET.acct;
+      if (inRect(x, y, TSET.toLaunch)) pressed = TSET.toLaunch;
       TSET.spd.forEach((b, k) => { if (inRect(x, y, b)) { pressed = b; pressed.spd = [1, 2, 4][k]; } });
       LANGS.forEach(([l], k) => { if (inRect(x, y, langBtn(k))) { setLang(l); sfx('click'); } });
       return;
@@ -3742,16 +3930,15 @@ function endPointer(e, cancel) {
   }
   if ((p === AUG_BTN || p === PROB_BTN) && G && G.augOffer) y += DY / 2; // 접은 증강 창에서 누른 필드 버튼은 필드 좌표
   if (!inRect(x, y, p)) return;
-  if (p === T_UPDATE && appUpdate) { // 업데이트 안내 버튼
-    sfx('click');
-    try {
-      if (appUpdate.type === 'apk') NATIVE.openUrl(LANG === 'sc' && appUpdate.urlCn ? appUpdate.urlCn : appUpdate.url); // 최신 apk 바로 다운로드 링크
-      else { store.set('updatedTo', appUpdate.version); NATIVE.restart(); } // 받아 둔 새 버전으로 다시 열기 (저장 데이터는 앱에 있어 그대로) → 열린 뒤 '업데이트 완료' 표시
-    } catch (_) {}
+  if (p === T_UPDATE && appUpdate) { sfx('click'); doUpdate(); return; } // 업데이트 안내 버튼
+  if (p.acct) { accAction(p.acct); return; }
+  if (p === TSET.toLaunch) { sfx('click'); titlePanel = null; launchErr = ''; launchLangOpen = false; launchConfirm = false; mode = 'launch'; return; }
+  if (p === TSET.acct) {
+    if (!acct.token || accOffline) { accOpen(); return; }
+    sfx('click'); if (accBusy) return;
+    if (performance.now() < accLogoutArm) { accLogoutArm = 0; accLogout(); } else accLogoutArm = performance.now() + 3000; // 오프라인 중이었어도 못 올린 진행을 먼저 올림
     return;
   }
-  if (p.acct) { accAction(p.acct); return; }
-  if (p === TSET.acct) { accOpen(); return; }
   if (p === TITLE_START) { sfx('click'); if (accTryStart()) { newGame(); mode = 'play'; } return; }
   if (p === T_GEAR) { titlePanel = 'settings'; sfx('click'); return; }
   if (p === T_CODEX) { titlePanel = 'codex'; codexSel = null; sfx('click'); return; }
@@ -3893,7 +4080,8 @@ function frame(now) {
   ctx.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * offX, dpr * offY);
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   if (!fieldLayer) buildField();
-  if (mode === 'title') { drawBackground(); ctx.save(); ctx.translate(0, DY / 2); drawTitle(rdt); ctx.restore(); }
+  if (mode === 'launch') { drawBackground(); ctx.save(); ctx.translate(0, DY / 2); drawLaunch(rdt); ctx.restore(); }
+  else if (mode === 'title') { drawBackground(); ctx.save(); ctx.translate(0, DY / 2); drawTitle(rdt); ctx.restore(); }
   else {
     if (mode === 'play' && !G.doors.length && G.augPending > 0 && !G.augOffer) makeAugOffer(); // 보상 문이 끝나면 증강 선택
     if (mode === 'play' && !settingsOpen && !probOpen && !augListOpen && !G.augOffer && !G.paused && !G.doors.length && !document.hidden) {

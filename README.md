@@ -35,6 +35,23 @@
 앱 자체(`android/`)를 바꿨을 때만 `android/AndroidManifest.xml`의 `versionCode`를 올려 apk를 새로 빌드하고 Release에 올립니다.
 `tools/build_content.py`가 그 versionCode를 `update/manifest.json`의 `apk.code`에 넣으므로, 이전 앱에는 "새 앱 버전 받기"가 뜹니다.
 
+## 계정 동기화 보안 (v1.4.7 · 앱 1.2.0부터)
+
+계정 서버는 배포한 웹·앱에서 온 요청만 받습니다.
+- **웹:** GitHub Pages 주소(`https://inittt.github.io`)에서 온 요청만
+- **앱:** 요청마다 앱이 서명을 붙이고, 서버가 확인합니다.
+  - 앱 버전이 `update/manifest.json`의 `apk.code` 이상이어야 합니다. 새 apk를 내면 이전 apk는 동기화가 끊깁니다.
+  - 실행 중인 게임 코드가 최신 또는 바로 이전 build의 것이어야 합니다(`indexHistory`).
+
+apk를 빌드할 때는 서명 키(`KS`)와 함께 **마스터 키 파일(`APP_MASTER`)**이 필요합니다.
+- 서버 환경 변수 `TKFM_APP_MASTER_KEY`와 같은 값이어야 합니다.
+- 저장소에 올리지 않습니다.
+- apk에는 마스터 키 대신 그 앱 버전 전용 키만 들어갑니다.
+
+```
+BT=... AJ=... KS=release.keystore KS_PASS=... APP_MASTER=tkfm_app_master.key sh android/build.sh
+```
+
 ## 안내
 
 - 이 게임은 원작 「텐카푸마(天下布魔)」의 비공식 2차 창작물이며, 원작사와 관련이 없습니다.

@@ -20,6 +20,7 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     /** 업데이트 서버 (게임 파일은 GitHub inittt/tkfm-defense 의 update/ 를 이 서버가 전달) */
@@ -33,6 +34,9 @@ public class MainActivity extends Activity {
     /** 게임 화면에 알려 줄 업데이트 안내 (페이지가 열릴 때마다 다시 전달) */
     private volatile String apkNotice, contentNotice;
     private volatile long contentNoticeBuild = -1;
+    /** 지금 열린 게임 코드(index.html)의 sha256과 그 build (서명용, 열 때마다 다시 계산) */
+    private volatile String indexHash;
+    private volatile long indexHashBuild = -2;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -73,11 +77,17 @@ public class MainActivity extends Activity {
 
     private void openGame() {
         loadedBuild = updater.activeBuild();
+        indexHash = null;
         web.loadUrl(updater.entryUrl());
     }
 
-    /** 서버에서 새 앱·새 내용 확인 (실패해도 게임은 그대로) */
+    private volatile long lastCheck = 0;
+    private volatile boolean checking = false;
+
+    /** 서버에서 새 앱·새 내용 확인 (실패해도 게임은 그대로). 게임이 부를 때는 30초에 한 번까지 */
     private void checkUpdateInBackground() {
+        if (checking) return;
+        checking = true; lastCheck = System.currentTimeMillis();
         new Thread(new Runnable() { @Override public void run() {
             int code = 0;
             try { code = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception ignored) {}
@@ -99,6 +109,7 @@ public class MainActivity extends Activity {
                     contentNoticeBuild = r.contentBuild;
                 }
             } catch (Exception ignored) {}
+            checking = false;
             runOnUiThread(new Runnable() { @Override public void run() { deliverNotices(); } });
         } }, "tkfm-update").start();
     }
@@ -119,6 +130,44 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void save(String key, String value) { prefs.edit().putString(key, value).apply(); }
+
+        /**
+         * 계정 서버 요청 서명. 서버는 이 앱 버전의 키로 같은 계산을 해 보고, 게임 코드 해시가 배포된 것과 같은지도 확인한다.
+         * 반환: X-Tkfm-App 헤더 값 "a=앱버전;b=build;t=시각;s=서명"
+         */
+        @JavascriptInterface
+        public String sign(String method, String path, String body, String ts) {
+            try {
+                int code = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+                long build = loadedBuild;
+                String ih = indexHash;
+                if (ih == null || indexHashBuild != build) {
+                    byte[] b = updater.activeIndexBytes();
+                    if (b == null) return "";
+                    ih = Updater.sha256(b); indexHash = ih; indexHashBuild = build;
+                }
+                long t = Long.parseLong(ts);
+                byte[] mac = AppSign.mac(AppKey.get(), code, build, t, method, path,
+                        Updater.sha256((body == null ? "" : body).getBytes(StandardCharsets.UTF_8)), ih);
+                String sig = android.util.Base64.encodeToString(mac,
+                        android.util.Base64.URL_SAFE | android.util.Base64.NO_PADDING | android.util.Base64.NO_WRAP);
+                return "a=" + code + ";b=" + build + ";t=" + t + ";s=" + sig;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** 게임이 서버 응답에서 새 버전을 봤을 때: 업데이트를 다시 확인 (새 내용은 받아 두고 안내) */
+        @JavascriptInterface
+        public void checkUpdate() {
+            if (System.currentTimeMillis() - lastCheck < 30_000) return;
+            runOnUiThread(new Runnable() { @Override public void run() { checkUpdateInBackground(); } });
+        }
+
+        @JavascriptInterface
+        public int appCode() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+        }
 
         @JavascriptInterface
         public void restart() {

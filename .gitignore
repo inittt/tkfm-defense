@@ -5,3 +5,5 @@
 android/build/
 android/assets/
 dist/
+# 계정 서버 요청 서명용 마스터 키
+*.key

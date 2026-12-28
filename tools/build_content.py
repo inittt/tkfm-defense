@@ -117,10 +117,16 @@ def build():
 def publish(manifest):
     """update/ 폴더를 이번 결과로 교체 (서버는 GitHub의 update/manifest.json 과 update/files/ 를 읽음)"""
     old = os.path.join(UPDATE, "manifest.json")
+    prev = None
     if os.path.exists(old):
         prev = json.load(open(old, encoding="utf-8"))
         if manifest["build"] <= prev.get("build", -1):
             sys.exit(f"GAME_BUILD({manifest['build']})가 서버에 올라간 build({prev.get('build')})보다 커야 합니다")
+    # 계정 서버가 받아 주는 게임 코드: 이번 것과 바로 이전 것 (업데이트를 아직 적용하지 않은 앱도 동기화되게)
+    hist = [{"build": manifest["build"], "sha256": manifest["files"]["index.html"]["sha256"]}]
+    if prev and "index.html" in prev.get("files", {}):
+        hist.append({"build": prev["build"], "sha256": prev["files"]["index.html"]["sha256"]})
+    manifest = dict(manifest, indexHistory=hist)
     files_dir = os.path.join(UPDATE, "files")
     if os.path.exists(files_dir):
         shutil.rmtree(files_dir)
@@ -128,7 +134,8 @@ def publish(manifest):
         dst = os.path.join(files_dir, path)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(os.path.join(DIST, path), dst)
-    shutil.copyfile(os.path.join(DIST, "manifest.json"), old)
+    with open(old, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=1)
     print(f"update/: build {manifest['build']} 반영 (커밋·푸시하면 최대 60초 안에 사용자에게 적용)")
 
 

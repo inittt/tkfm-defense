@@ -70,6 +70,13 @@ public class Updater {
         return b == null ? -1 : b.optLong("build", -1);
     }
 
+    /** 지금 여는 index.html 파일 내용 (서버 요청 서명에 해시를 넣어, 고친 게임 코드를 알아보게 함) */
+    public byte[] activeIndexBytes() {
+        File dir = activeDir();
+        if (dir != null) return readFileOrNull(new File(dir, "index.html"));
+        try (InputStream in = assets.open("index.html")) { return readAll(in); } catch (IOException e) { return null; }
+    }
+
     /** 받아 둔 폴더 중 apk 기본보다 새것 (없으면 null) */
     File activeDir() {
         String name = readText(new File(root, "current.txt"));
