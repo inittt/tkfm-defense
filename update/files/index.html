@@ -560,6 +560,8 @@ const I18N = {
   '일반공격{0}(x{1})': ['{0} Basic(x{1})', '通常攻撃{0}(x{1})', '普攻{0}(x{1})', '普攻{0}(x{1})'],
   '일반공격(x{0})': ['Basic attack(x{0})', '通常攻撃(x{0})', '普通攻击(x{0})', '普通攻擊(x{0})'],
   '설정 창 ui 위치 수정': ['Fixed the settings window position', '設定ウィンドウの位置を修正', '修正设置窗口的位置', '修正設定視窗的位置'],
+  '랭킹 터치 오류 수정': ['Fixed ranking touch issues', 'ランキングのタッチ不具合を修正', '修复排行榜触控问题', '修正排行榜觸控問題'],
+  '순수한 살의 사탄 스킬 이펙트 변경': ['Changed the skill effect of Genuine Murderess Satan', 'ピュアな殺意サタンのスキルエフェクトを変更', '更改纯真杀意撒旦的技能特效', '更改純真殺意撒旦的技能特效'],
   '울타 스킨 추가': ['Added an Uruta skin', 'ウルタのスキンを追加', '新增乌鲁塔皮肤', '新增烏魯塔造型'],
   '일부 ui 개선': ['Some UI improvements', '一部UIを改善', '部分UI优化', '部分UI優化'],
   '랭킹 추가 (주간/전체)': ['Added rankings (weekly/all-time)', 'ランキングを追加 (週間/全体)', '新增排行榜 (每周/总榜)', '新增排行榜 (每週/總榜)'],
@@ -1592,7 +1594,7 @@ function unitAttack(i, u) {
     if (u.race === 0) { // 사탄: 넓은 범위 손톱 할퀴기. 보스가 있으면 보스에게 (스킬 쿨타임을 여러 칸이 나눠 써서, 쏘는 칸의 사거리 밖이어도)
       const ar = 150, bz = G.boss && !G.boss.dead ? G.boss : null, zx = bz ? bz.x : tx, zy = bz ? bz.y : ty;
       if (bz) u.face = bz.x < ux ? -1 : 1;
-      G.zones.push({ x: zx, y: zy, r: ar, t: 0, dur: 3, tick: 0, count: 1, flash: 0 }); // 1초마다 현재 체력 비례 피해 (공격력·겹친 수 무관)
+      G.zones.push({ x: zx, y: zy, r: ar, t: 0, dur: 3, tick: 0, count: 1, flash: 0, line: equippedSkin('사탄') === 'skin_사탄_살의' }); // line: 순수한 살의 스킨은 손톱자국 대신 긴 직선 // 1초마다 현재 체력 비례 피해 (공격력·겹친 수 무관)
       sfx('claw');
     } else if (u.race === 1) { // 무엘라(인간 에픽): 슬로우 장판
       hit(target, base);
@@ -2743,7 +2745,10 @@ function drawField() {
       ctx.save(); ctx.translate(mk.x, mk.y); ctx.rotate(mk.ang);
       ctx.globalAlpha = 1 - q; ctx.lineCap = 'round'; ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 10;
       ctx.strokeStyle = '#e9d5ff'; ctx.lineWidth = 4; // 세 줄 모두 같은 모양·두께
-      for (const o of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(-30, o - 5); ctx.quadraticCurveTo(0, o + 7, 30, o - 5); ctx.stroke(); }
+      if (z.line) { // 순수한 살의 스킨: 긴 직선 베기
+        ctx.beginPath(); ctx.moveTo(-60, 0); ctx.lineTo(60, 0); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-52, 0); ctx.lineTo(52, 0); ctx.stroke();
+      } else for (const o of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(-30, o - 5); ctx.quadraticCurveTo(0, o + 7, 30, o - 5); ctx.stroke(); }
       ctx.restore();
     }
   }
@@ -2922,8 +2927,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.5.0'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 29;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.5.1'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 30;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56], T_RANK = [480, 40, 64, 56]; // 랭킹: 젬 오른쪽 // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -3609,6 +3614,7 @@ function drawRanking() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.5.1', ['랭킹 터치 오류 수정', '순수한 살의 사탄 스킬 이펙트 변경']],
   ['1.5.0', ['일부 ui 개선', '랭킹 추가 (주간/전체)', '울타 스킨 추가']],
   ['1.4.9', ['연동 피해 의심 계정에 젬 보상 완료', '설정 창 ui 위치 수정']],
   ['1.4.8', ['연동 시 데이터가 초기화되던 오류 수정']],
@@ -4011,8 +4017,9 @@ cv.addEventListener('pointermove', e => {
   const [x, y] = toLogical(e);
   if (hold) { hold.x = x; hold.y = y; }
   if (sliderDrag) { setSlider(sliderDrag, x); return; }
-  if (notesDrag) { notesScroll = Math.max(0, Math.min(notesMax, notesDrag.s - (y - notesDrag.y))); return; } // 업데이트 내역 끌어서 스크롤
-  if (rankDrag) { if (Math.abs(y - rankDrag.y0) > 10) rankDrag.moved = true; rankScroll = Math.max(0, Math.min(rankMax, rankDrag.s - (y - rankDrag.y))); return; } // 랭킹 끌어서 스크롤
+  const py = mode !== 'play' || settingsOpen || probOpen || augListOpen || (G && G.augOffer) ? y - DY / 2 : y; // 누를 때와 같은 기준 (창은 화면 가운데로 옮겨 그림)
+  if (notesDrag) { notesScroll = Math.max(0, Math.min(notesMax, notesDrag.s - (py - notesDrag.y))); return; } // 업데이트 내역 끌어서 스크롤
+  if (rankDrag) { if (Math.abs(py - rankDrag.y0) > 10) rankDrag.moved = true; rankScroll = Math.max(0, Math.min(rankMax, rankDrag.s - (py - rankDrag.y))); return; } // 랭킹 끌어서 스크롤
   if (augAllDrag) { augAllScroll = Math.max(0, Math.min(augAllMax, augAllDrag.s - (y - augAllDrag.y))); return; } // 전체 증강 끌어서 스크롤
   if (pressed === 'sell' && sellPress && Math.hypot(x - sellPress.sx, y - sellPress.sy) > 14) {
     // 판매 버튼에서 끌기 시작 → 버튼에 가려진 바로 아래 칸의 유닛을 옮기려는 것으로 판단
