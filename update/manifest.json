@@ -1,6 +1,6 @@
 {
- "build": 31,
- "version": "1.5.2",
+ "build": 32,
+ "version": "1.5.3",
  "minApk": 2,
  "apk": {
   "code": 5,
@@ -148,9 +148,17 @@
    "sha256": "05d76449f052a51091207edab3bba5f915dba53a8d77efb2afef300988a7a858",
    "size": 123916
   },
+  "data/sprites/ec9db4ec84b8eab38420eb8298ed9484eb9dbceb9dbc.webp": {
+   "sha256": "f120a548029307414b4e825fb4129181e6155a31100cc80d759edc50f27293f2",
+   "size": 116374
+  },
   "data/sprites/ec9db4ec84b8eab38420ec82acec83a4.webp": {
    "sha256": "eb383b9d020bd8abf80ff6c1726e4795c6d1c16462479d45a9d84fc1b3209940",
    "size": 160732
+  },
+  "data/sprites/ec9db4ec84b8eab38420ec8a88ed8590.webp": {
+   "sha256": "00710e80f9874f8fe49e0c2528f6b45cac7b6993981ba45d6cf1d880415d6869",
+   "size": 105844
   },
   "data/sprites/ec9db4ec84b8eab38420ec9ab8ed8380.webp": {
    "sha256": "6fd44344cbb35fa1a58d10718f75ce618fe9bbe7471e3d7f4e87ca595965a2b7",
@@ -189,18 +197,18 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "a7071f95d679f44f50a25147b65e17201ef09bc38b389889418a2283939ed5c1",
-   "size": 378156
+   "sha256": "59818f47605988cf29d68c8a667719cdce5412774f106a184bcd3af953b93d43",
+   "size": 381173
   }
  },
  "indexHistory": [
   {
-   "build": 31,
-   "sha256": "a7071f95d679f44f50a25147b65e17201ef09bc38b389889418a2283939ed5c1"
+   "build": 32,
+   "sha256": "59818f47605988cf29d68c8a667719cdce5412774f106a184bcd3af953b93d43"
   },
   {
-   "build": 30,
-   "sha256": "c92b911d81abaecfcca03355cc549f93cbcb99e6653a6c46dadff05beb3955bc"
+   "build": 31,
+   "sha256": "a7071f95d679f44f50a25147b65e17201ef09bc38b389889418a2283939ed5c1"
   }
  ]
 }
