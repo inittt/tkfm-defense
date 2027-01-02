@@ -574,6 +574,7 @@ const I18N = {
   '랭킹 터치 오류 수정': ['Fixed ranking touch issues', 'ランキングのタッチ不具合を修正', '修复排行榜触控问题', '修正排行榜觸控問題'],
   '순수한 살의 사탄 스킬 이펙트 변경': ['Changed the skill effect of Genuine Murderess Satan', 'ピュアな殺意サタンのスキルエフェクトを変更', '更改纯真杀意撒旦的技能特效', '更改純真殺意撒旦的技能特效'],
   '도감에서 장착한 스킨이 적용되도록 수정': ['The codex now shows your equipped skins', '図鑑で装着中のスキンが反映されるよう修正', '图鉴中会显示已装备的皮肤', '圖鑑中會顯示已裝備的造型'],
+  '오프라인 플레이 중 계정 연동 시 무조건 새로 로그인하도록 수정': ['Linking your account during offline play now always requires a new login', 'オフラインプレイ中のアカウント連携は必ず新しくログインするよう修正', '离线游玩时绑定账号必须重新登录', '離線遊玩時綁定帳號必須重新登入'],
   '슈텐, 나프라라 스킨 추가': ['Added Shuten and Nafrala skins', '朱点、ナフララのスキンを追加', '新增朱点、娜芙菈菈皮肤', '新增朱點、娜芙菈菈造型'],
   '슈텐 스킨 추가': ['Added a Shuten skin', '朱点のスキンを追加', '新增朱点皮肤', '新增朱點造型'],
   '울타 스킨 추가': ['Added an Uruta skin', 'ウルタのスキンを追加', '新增乌鲁塔皮肤', '新增烏魯塔造型'],
@@ -2962,8 +2963,8 @@ const TITLE_START = [190, 896, 340, 120]; // 아래 아이콘 버튼 3개와 붙
 let skinChar = null; // 보관함 스킨 탭에서 고른 캐릭터
 let wallView = 0; // 메인화면 배경 전체화면 보기 (0 = 닫힘)
 let titlePanel = null, titleMsg = null, codexSel = null, codexMotion = 'idle', invTab = 'field', buyConfirm = null;
-const GAME_VERSION = '1.5.3'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
-const GAME_BUILD = 32;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
+const GAME_VERSION = '1.5.4'; // 게임 버전: 업데이트를 낼 때마다 올림 (메인 화면 좌상단 표시)
+const GAME_BUILD = 33;          // 업데이트 번호: 낼 때마다 1씩 올림 (서버 manifest의 build와 같아야 함)
 const T_UPDATE = [120, 640, 480, 72]; // 메인 화면: 업데이트 안내 버튼
 const T_GEAR = [632, 40, 64, 56], T_NOTES = [556, 40, 64, 56], T_RANK = [480, 40, 64, 56]; // 랭킹: 젬 오른쪽 // 설정 · 업데이트 내역(종, 설정 왼쪽)
 const T_CODEX = [190, 1036, 76, 64], T_INV = [278, 1036, 76, 64], T_ACH = [366, 1036, 76, 64], T_REC = [454, 1036, 76, 64]; // 버튼 4개 = 게임 시작 버튼 폭(190~530)
@@ -3235,8 +3236,10 @@ async function accLogin(username, password) {
 }
 function accFinish(d, srv, rev) { // 로그인 확정: 계정에 세이브가 있으면 계정 데이터로, 비었으면 지금 기기 데이터를 계정에 올림
   // (계정 복사 방지는 '로그인 상태에서 오프라인 플레이 시 초기화'와 '로그아웃 시 초기화'로 충분: 로그인했던 기기의 오프라인 데이터는 늘 새것)
+  const oldTok = acct.token;
   acct = { token: d.token, name: d.name, rev, dirty: false, sid: null, lastSync: 0, changedAt: 0 }; accSave();
   accOffline = false;
+  if (oldTok && oldTok !== d.token) accReq('POST', '/logout', null, oldTok); // 오프라인 중 다시 로그인: 예전 로그인 정보는 서버에서도 정리
   if (activeProfile !== 'account') { store.set(PROFILE_KEY[activeProfile], profileGrab()); activeProfile = 'account'; store.set('profile', 'account'); }
   accView = 'in'; accClearInputs(); titleToast(`${accNm(d.name)} 님, 로그인되었습니다`, '#86efac');
   if (mode === 'launch') { titlePanel = null; accHideInputs(); accOffline = false; mode = 'title'; } // 시작 화면에서 로그인함 → 메인 화면으로
@@ -3336,13 +3339,13 @@ function accLabel(s, y, hint) {
   text(s, 124, y, 22, '#e5e7eb', 'left', 800);
   if (hint) text(hint, 596, y, 17, '#94a3b8', 'right', 600);
 }
-function accOpen() { if (accOffline && acct.token) { accOffline = false; useProfile('account'); accCheck(); } // 오프라인 중 계정 창: 계정 데이터로 바꾸고 서버 확인
-  titlePanel = 'acct'; accErr = ''; accView = acct.token ? 'in' : 'home'; sfx('click'); }
+function accOpen() { // 오프라인 중에는 로그인 정보가 남아 있어도 다시 로그인해야 함 (서버 확인 없이 계정 데이터로 바뀌지 않게)
+  titlePanel = 'acct'; accErr = ''; accView = acct.token && !accOffline ? 'in' : 'home'; sfx('click'); }
 function accBare() { return mode === 'launch' && accView === 'home' && !acct.token; }
 const ACC_CLOSE_BARE = [588, 346, 56, 56];
 function accCloseRect() { return accBare() ? ACC_CLOSE_BARE : ACC.close; }
 function drawAcct() {
-  if (acct.token && (accView === 'home' || accView === 'login' || accView === 'reg')) accView = 'in';
+  if (acct.token && !accOffline && (accView === 'home' || accView === 'login' || accView === 'reg')) accView = 'in';
   if (!acct.token && accView === 'in') accView = 'home';
   if (accView !== accLastView) { accHideInputs(); accLastView = accView; } // 화면이 바뀌면 이전 입력칸은 바로 숨김
   const bare = accBare(); // 시작 화면: 버튼 두 개만
@@ -3649,6 +3652,7 @@ function drawRanking() {
 }
 // 업데이트 내역 (새 버전을 낼 때 맨 위에 추가)
 const CHANGELOG = [
+  ['1.5.4', ['오프라인 플레이 중 계정 연동 시 무조건 새로 로그인하도록 수정']],
   ['1.5.3', ['일부 ui 개선', '슈텐, 나프라라 스킨 추가', '도감에서 장착한 스킨이 적용되도록 수정']],
   ['1.5.2', ['일부 ui 개선', '사탄 스킬 이펙트 변경', '증강 효과 수정', '- 공격력+, 공격속도+, 방어관통+: 10% → 15%', '- 게이트 오브 바빌론: 보스 피해 50% 감소 제거', '- 응원봉: 주변 1칸 유닛 사거리 +0.5 추가', '- 현상금 사냥꾼: 보스 처치 골드 ×2 → ×3', '- 맹독 슬라임: 독 데미지 5%/0.5% → 4%/0.4%', '- 처형인: 처형 기준 체력 20% → 25%']],
   ['1.5.1', ['랭킹 터치 오류 수정', '순수한 살의 사탄 스킬 이펙트 변경']],

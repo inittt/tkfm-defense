@@ -1,6 +1,6 @@
 {
- "build": 32,
- "version": "1.5.3",
+ "build": 33,
+ "version": "1.5.4",
  "minApk": 2,
  "apk": {
   "code": 5,
@@ -197,18 +197,18 @@
    "size": 150871
   },
   "index.html": {
-   "sha256": "59818f47605988cf29d68c8a667719cdce5412774f106a184bcd3af953b93d43",
-   "size": 381173
+   "sha256": "936470d5cb46a805eb21253ebb6788a5d1a686378185d3b6e68e8449f14053df",
+   "size": 381860
   }
  },
  "indexHistory": [
   {
-   "build": 32,
-   "sha256": "59818f47605988cf29d68c8a667719cdce5412774f106a184bcd3af953b93d43"
+   "build": 33,
+   "sha256": "936470d5cb46a805eb21253ebb6788a5d1a686378185d3b6e68e8449f14053df"
   },
   {
-   "build": 31,
-   "sha256": "a7071f95d679f44f50a25147b65e17201ef09bc38b389889418a2283939ed5c1"
+   "build": 32,
+   "sha256": "59818f47605988cf29d68c8a667719cdce5412774f106a184bcd3af953b93d43"
   }
  ]
 }
